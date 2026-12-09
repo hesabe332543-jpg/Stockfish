@@ -312,6 +312,10 @@ public class FloatingAssistantService extends Service {
                 }
                 engine.setStrength(strength);
                 String move = engine.bestMove(fen);
+                if (move == null || !move.matches("[a-h][1-8][a-h][1-8][qrbn]?")) {
+                    showStatus("أعاد العقل نقلة غير مفهومة؛ لم أرسل أي لمس.");
+                    return;
+                }
                 showStatus("أفضل نقلة حسب Stockfish: " + move.substring(0, 2)
                         + " إلى " + move.substring(2, 4));
             } catch (Exception error) {
@@ -414,6 +418,11 @@ public class FloatingAssistantService extends Service {
                 }
                 if (move == null || !move.matches("[a-h][1-8][a-h][1-8][qrbn]?")) {
                     showStatus("أعاد العقل نقلة غير مفهومة. أوقفت التنفيذ.");
+                    break;
+                }
+                UciMoveGuard.Result moveCheck = UciMoveGuard.validate(fen, move, playerSide);
+                if (!moveCheck.allowed) {
+                    showStatus("رفضت تنفيذ النقلة لحماية اللعب: " + moveCheck.reason);
                     break;
                 }
                 if (move.length() == 5) {
