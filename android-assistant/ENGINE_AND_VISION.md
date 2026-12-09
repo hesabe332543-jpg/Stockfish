@@ -118,3 +118,13 @@ The images supplied so far have been manually catalogued and two standard starti
 ## Current validation state
 
 No Android APK build or model-training run has been started in this development stage. Source files and workflow definitions have been updated, but compilation, unit test execution, model quality, and real-device touch behavior remain unverified. A later readiness review must run the unit tests and inspect CI/build output, then test actual screenshots and touch behavior on the target Android 9 device before creating the APK.
+
+
+## توصيل إضافي لمسار اللمس والتحقق
+
+- يرسل BoardVision إلى أداة القص إحداثيات المربعات بالترتيب القياسي من a8 إلى h1. أداة BoardFrameAnalyzer وحدها تتولى تحويل الاتجاه حسب موضع الأبيض/الأسود في أسفل الرقعة، حتى لا ينعكس التحويل مرتين.
+- حجم القص الآن 96×96، وهو نفس حجم صورة التدريب ومدخل TFLite، ثم تطبق أداة التصنيف نفس ترتيب ألوان RGB والتطبيع إلى 0..1.
+- بعد أن يختار Stockfish نقلة، يحسب FenMoveApplier الوضعية المتوقعة كاملة بعد الحركة، بما في ذلك التبييت والأخذ بالتجاوز والترقية وعدادات FEN. لا يسمح المسار باللمس إذا فشل حساب الوضعية.
+- بعد اللمس ينتظر التطبيق FEN جديدة من اللعبة، ثم يقارن ترتيب القطع واللون الذي عليه الدور وحقوق التبييت بالوضعية المتوقعة. عند عدم التطابق يتوقف ولا يواصل اللعب.
+- مقارنة التحقق تتسامح حاليًا مع اختلاف بعض الألعاب في إظهار مربع الأخذ بالتجاوز أو عدادات النقلات؛ لذلك لا تدّعي مطابقة كل حقول FEN حرفيًا.
+- أضيفت اختبارات Java لهذه الحالات، لكنها لم تُشغّل بعد. لا تزال دقة الإحداثيات وسلوك إيماءات اللمس بحاجة إلى اختبار على جهاز Android 9 فعلي.
