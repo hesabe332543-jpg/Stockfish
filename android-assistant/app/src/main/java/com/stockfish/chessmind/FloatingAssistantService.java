@@ -169,6 +169,7 @@ public class FloatingAssistantService extends Service {
                 ? "إحداثيات الرقعة: جاهزة" : "إحداثيات الرقعة: تحتاج معايرة";
         return accessibility + "\n" + board + "\n" + calibration
                 + "\nتمييز القطع من الصور: غير مكتمل بعد"
+                + "\nطريقة الحركة: " + (dragMoves ? "سحب" : "ضغطتان")
                 + "\nلونك: " + ("w".equals(playerSide) ? "الأبيض" : "الأسود")
                 + "  |  العقل: " + strength.arabicName;
     }
