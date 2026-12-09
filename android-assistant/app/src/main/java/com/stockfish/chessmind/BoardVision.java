@@ -6,17 +6,15 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Safe bridge from Android UI/screen data to Stockfish.
- *
- * This first adapter accepts a complete FEN exposed by a game's accessibility
- * labels. Raw screenshots are received for future per-game vision adapters,
- * but are NOT guessed into piece positions. It fails closed when the board
- * cannot be read with certainty.
+ * Fail-closed bridge from a game's accessibility tree to Stockfish.
+ * Screenshot frames are received for diagnostics and future per-game vision
+ * adapters; they are not guessed into piece locations.
  */
 public final class BoardVision {
     private static final Pattern FEN_PATTERN = Pattern.compile(
             "([rnbqkpRNBQKP1-8]+(?:/[rnbqkpRNBQKP1-8]+){7})\\s+([wb])\\s+([KQkq-]+)\\s+(-|[a-h][36])\\s+(\\d+)\\s+(\\d+)"
     );
+    private static final Object FEN_LOCK = new Object();
     private static volatile String currentFen;
     private static volatile long fenReadAt;
     private static volatile long lastFrameAt;
@@ -33,24 +31,47 @@ public final class BoardVision {
         lastFrameAt = SystemClock.elapsedRealtime();
     }
 
-    /** Extracts a complete FEN only when the game exposes it in accessibility text. */
+    /** Extracts a complete FEN only when a game's accessibility labels expose it. */
     public static void onAccessibilityText(CharSequence text) {
         if (text == null || text.length() == 0) return;
         Matcher matcher = FEN_PATTERN.matcher(text);
         while (matcher.find()) {
             String candidate = matcher.group();
             if (isSyntacticallyValidFen(candidate)) {
-                currentFen = candidate;
-                fenReadAt = SystemClock.elapsedRealtime();
+                synchronized (FEN_LOCK) {
+                    if (!candidate.equals(currentFen)) {
+                        currentFen = candidate;
+                        fenReadAt = SystemClock.elapsedRealtime();
+                        FEN_LOCK.notifyAll();
+                    } else {
+                        fenReadAt = SystemClock.elapsedRealtime();
+                    }
+                }
                 return;
             }
         }
     }
 
+    /** Returns a recent FEN only; stale positions are never used for automation. */
     public static String getCurrentFen() {
         String fen = currentFen;
         long age = SystemClock.elapsedRealtime() - fenReadAt;
-        return fen != null && age >= 0 && age < 2500 ? fen : null;
+        return fen != null && age >= 0 && age < 10000 ? fen : null;
+    }
+
+    public static String waitForDifferentFen(String previousFen, long timeoutMs)
+            throws InterruptedException {
+        long deadline = SystemClock.elapsedRealtime() + timeoutMs;
+        synchronized (FEN_LOCK) {
+            while (true) {
+                long age = SystemClock.elapsedRealtime() - fenReadAt;
+                if (currentFen != null && !currentFen.equals(previousFen)
+                        && age >= 0 && age < 15000) return currentFen;
+                long remaining = deadline - SystemClock.elapsedRealtime();
+                if (remaining <= 0) return null;
+                FEN_LOCK.wait(Math.min(remaining, 500));
+            }
+        }
     }
 
     public static boolean isBoardPositionVerified() {
@@ -58,8 +79,11 @@ public final class BoardVision {
     }
 
     public static void clearPosition() {
-        currentFen = null;
-        fenReadAt = 0;
+        synchronized (FEN_LOCK) {
+            currentFen = null;
+            fenReadAt = 0;
+            FEN_LOCK.notifyAll();
+        }
     }
 
     public static int getLastFrameWidth() { return lastFrameWidth; }
