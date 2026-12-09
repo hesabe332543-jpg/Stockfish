@@ -49,4 +49,9 @@ public class BoardPerspectiveTest {
         assertNull(BoardPerspective.visualCellForSquare(null, true));
     }
 
+    @Test public void rejectsReversedCornerOrder() {
+        float[] reversed = {100, 100, 100, 900, 900, 900, 900, 100};
+        assertFalse(BoardPerspective.isValid(reversed, 1000, 1000));
+    }
+
 }
