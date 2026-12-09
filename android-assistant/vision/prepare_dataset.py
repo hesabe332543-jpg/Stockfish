@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare rectified 96x96 chess-square images from manually annotated game captures."""
+"""Prepare rectified 96x96 square images from stable, verified chess screenshots."""
 
 from __future__ import annotations
 
@@ -28,6 +28,12 @@ SQUARE_ORDER = [f"{file_name}{rank}" for rank in range(8, 0, -1) for file_name i
 OUTPUT_SIZE = 96
 WARP_SIZE = 768
 SQUARE_MARGIN = 0.06
+FEN_TO_LABEL = {
+    "K": "WHITE_KING", "Q": "WHITE_QUEEN", "R": "WHITE_ROOK",
+    "B": "WHITE_BISHOP", "N": "WHITE_KNIGHT", "P": "WHITE_PAWN",
+    "k": "BLACK_KING", "q": "BLACK_QUEEN", "r": "BLACK_ROOK",
+    "b": "BLACK_BISHOP", "n": "BLACK_KNIGHT", "p": "BLACK_PAWN",
+}
 
 
 def safe_name(value: str) -> str:
@@ -60,8 +66,80 @@ def load_root(path: Path) -> list[dict[str, Any]]:
     return images
 
 
+def labels_from_verified_fen(fen: str) -> dict[str, dict[str, Any]]:
+    """Use an exact six-field FEN copied from the same game frame as ground truth."""
+    fields = fen.strip().split()
+    if len(fields) != 6 or fields[1] not in {"w", "b"}:
+        raise ValueError("The supplied FEN must contain all six standard fields.")
+    if fields[2] != "-" and (
+        not fields[2] or any(ch not in "KQkq" for ch in fields[2])
+        or len(set(fields[2])) != len(fields[2])
+    ):
+        raise ValueError("The FEN castling-rights field is invalid.")
+    if fields[3] != "-" and not re.fullmatch(r"[a-h][36]", fields[3]):
+        raise ValueError("The FEN en-passant field is invalid.")
+    try:
+        if int(fields[4]) < 0 or int(fields[5]) < 1:
+            raise ValueError("The FEN move counters are invalid.")
+    except ValueError as error:
+        raise ValueError("The FEN move counters are invalid.") from error
+
+    ranks = fields[0].split("/")
+    if len(ranks) != 8:
+        raise ValueError("The FEN board placement must contain eight ranks.")
+
+    result: dict[str, dict[str, Any]] = {}
+    counts = Counter()
+    for row, rank_text in enumerate(ranks):
+        file_index = 0
+        for token in rank_text:
+            if token in "12345678":
+                file_index += int(token)
+            elif token in FEN_TO_LABEL:
+                if file_index >= 8:
+                    raise ValueError(f"FEN rank {8 - row} contains too many squares.")
+                label = FEN_TO_LABEL[token]
+                square = f"{FILES[file_index]}{8 - row}"
+                result[square] = {"label": label, "confidence": 1.0}
+                counts[label] += 1
+                file_index += 1
+            else:
+                raise ValueError(f"Unsupported FEN board symbol: {token!r}")
+            if file_index > 8:
+                raise ValueError(f"FEN rank {8 - row} contains more than eight squares.")
+
+        if file_index != 8:
+            raise ValueError(f"FEN rank {8 - row} does not describe eight squares.")
+        for file_index in range(8):
+            square = f"{FILES[file_index]}{8 - row}"
+            result.setdefault(square, {"label": "EMPTY", "confidence": 1.0})
+
+    if counts["WHITE_KING"] != 1 or counts["BLACK_KING"] != 1:
+        raise ValueError("FEN must contain exactly one king of each color.")
+    for color in ("WHITE", "BLACK"):
+        total = sum(counts[f"{color}_{piece}"] for piece in
+                    ("KING", "QUEEN", "ROOK", "BISHOP", "KNIGHT", "PAWN"))
+        if total > 16 or counts[f"{color}_PAWN"] > 8:
+            raise ValueError(f"FEN contains too much {color.lower()} material.")
+    for square, record in result.items():
+        if record["label"] in {"WHITE_PAWN", "BLACK_PAWN"} and square[1] in {"1", "8"}:
+            raise ValueError(f"FEN places a pawn on a promotion rank: {square}")
+    return result
+
+
 def read_squares(annotation: dict[str, Any]) -> dict[str, dict[str, Any]]:
     entries = annotation.get("squares")
+    if entries is None:
+        if annotation.get("fen_source") != "accessibility_verified":
+            raise ValueError(
+                "Without 64 manual square labels, provide a complete FEN with "
+                "fen_source='accessibility_verified'."
+            )
+        fen = annotation.get("fen")
+        if not isinstance(fen, str) or not fen.strip():
+            raise ValueError("A non-empty verified FEN is required.")
+        return labels_from_verified_fen(fen)
+
     if not isinstance(entries, list) or len(entries) != 64:
         raise ValueError("Each board annotation must contain exactly 64 square records.")
 
@@ -129,6 +207,9 @@ def prepare_one(
         raise ValueError(f"{image_id}: only verified standard_8x8 boards can enter this classifier.")
     if annotation.get("frame_state", "stable") != "stable":
         raise ValueError(f"{image_id}: transitional frames cannot be training board samples.")
+    white_at_bottom = annotation.get("white_at_bottom", True)
+    if not isinstance(white_at_bottom, bool):
+        raise ValueError(f"{image_id}: white_at_bottom must be true or false.")
 
     image_path = (annotation_dir / image_rel).resolve()
     if not image_path.is_file():
@@ -171,12 +252,17 @@ def prepare_one(
             counts[split]["rejected_uncertain"] += 1
             continue
 
-        row = 8 - int(square[1])
-        column = ord(square[0]) - ord("a")
-        x0 = column * square_size + margin
-        y0 = row * square_size + margin
-        x1 = (column + 1) * square_size - margin
-        y1 = (row + 1) * square_size - margin
+        canonical_row = 8 - int(square[1])
+        canonical_column = ord(square[0]) - ord("a")
+        if white_at_bottom:
+            visual_row, visual_column = canonical_row, canonical_column
+        else:
+            visual_row, visual_column = 7 - canonical_row, 7 - canonical_column
+
+        x0 = visual_column * square_size + margin
+        y0 = visual_row * square_size + margin
+        x1 = (visual_column + 1) * square_size - margin
+        y1 = (visual_row + 1) * square_size - margin
         crop = warped[y0:y1, x0:x1]
         if crop.size == 0:
             raise ValueError(f"{image_id}/{square}: crop unexpectedly empty.")
