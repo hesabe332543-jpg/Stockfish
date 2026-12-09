@@ -349,8 +349,19 @@ public class FloatingAssistantService extends Service {
             }
             return;
         }
-        showStatus("تم تحليل مظهر " + snapshot.getSquareCount()
-                + " مربعاً. هذه خصائص بصرية أولية فقط؛ لم يتم تحديد نوع القطع أو إنشاء FEN من الصورة.");
+
+        RecognizedBoard recognized = BoardVision.getRecognizedBoard();
+        if (!BoardVision.isClassifierAvailable()) {
+            showStatus("تم فحص مظهر المربعات الـ64، لكن " + BoardVision.getClassifierStatus()
+                    + " لا أستطيع تسمية القطع تلقائياً قبل إضافة نموذج مدرّب.");
+        } else if (recognized == null) {
+            showStatus("النموذج لم يتمكن من تأكيد جميع القطع بثقة كافية. لن أخمّن ولن أنفذ لمسات.");
+        } else if (BoardVision.isCurrentFenVisuallyConfirmed()) {
+            showStatus("تم التعرف على القطع الـ64، والصورة تطابق وضعية اللعبة. الثقة المتوسطة "
+                    + Math.round(recognized.meanConfidence * 100) + "%.");
+        } else {
+            showStatus("تم التعرف على القطع، لكن الوضعية لا تطابق بيانات اللعبة. أوقفت التحليل واللمس.");
+        }
     }
 
     private void calibrateBoard() {
