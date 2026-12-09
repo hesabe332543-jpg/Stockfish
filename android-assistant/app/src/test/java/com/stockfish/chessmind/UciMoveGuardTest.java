@@ -35,10 +35,10 @@ public class UciMoveGuardTest {
     }
 
     @Test public void acceptsValidEnPassantAndRejectsInvalidCapture() {
-        String afterE4 =
-                "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1";
-        assertFalse(UciMoveGuard.validate(afterE4, "d4e3", "b").allowed);
-        assertFalse(UciMoveGuard.validate(afterE4, "e7e5", "w").allowed);
+        String afterE4WithBlackPawn =
+                "rnbqkbnr/ppp1pppp/8/8/3pP3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 2";
+        assertTrue(UciMoveGuard.validate(afterE4WithBlackPawn, "d4e3", "b").allowed);
+        assertFalse(UciMoveGuard.validate(afterE4WithBlackPawn, "e7e5", "w").allowed);
     }
 
     @Test public void refusesPromotionWithoutPieceChoice() {
