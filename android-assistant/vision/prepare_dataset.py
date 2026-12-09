@@ -102,9 +102,12 @@ def validate_corners(annotation: dict[str, Any], image_width: int, image_height:
         raise ValueError("A board corner is outside the image height.")
 
     contour = corners.reshape((-1, 1, 2))
-    area = abs(float(cv2.contourArea(contour)))
-    if area < 160.0 * 160.0:
-        raise ValueError("The selected board area is too small.")
+    signed_area = float(cv2.contourArea(contour, oriented=True))
+    if signed_area < 160.0 * 160.0 * 0.5:
+        raise ValueError(
+            "Board corners must be entered clockwise in image coordinates: "
+            "top-left, top-right, bottom-right, bottom-left."
+        )
     if not cv2.isContourConvex(contour):
         raise ValueError("Board corners must form a convex quadrilateral.")
     return corners
