@@ -21,6 +21,8 @@ public class ScreenCaptureService extends Service {
     private HandlerThread visionThread;
     private Handler visionHandler;
     private volatile long lastFrameProcessedAt;
+    private final Object lifecycleLock = new Object();
+    private boolean destroyed;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -52,12 +54,25 @@ public class ScreenCaptureService extends Service {
         visionThread.start();
         visionHandler = new Handler(visionThread.getLooper());
         visionHandler.post(() -> {
+            PieceClassifier classifier = null;
+            String loadError = null;
             try {
-                PieceClassifier classifier = TFLitePieceClassifier.createIfAvailable(getApplicationContext());
-                BoardVision.setPieceClassifier(classifier);
+                classifier = TFLitePieceClassifier.createIfAvailable(getApplicationContext());
             } catch (Exception error) {
-                BoardVision.setPieceClassifier(null);
-                BoardVision.setClassifierStatus("تعذر تحميل نموذج الرؤية: " + error.getMessage());
+                loadError = error.getMessage();
+            }
+
+            synchronized (lifecycleLock) {
+                if (destroyed) {
+                    if (classifier != null) classifier.close();
+                    return;
+                }
+                if (loadError == null) {
+                    BoardVision.setPieceClassifier(classifier);
+                } else {
+                    BoardVision.setPieceClassifier(null);
+                    BoardVision.setClassifierStatus("تعذر تحميل نموذج الرؤية: " + loadError);
+                }
             }
         });
 
@@ -113,10 +128,13 @@ public class ScreenCaptureService extends Service {
     }
 
     @Override public void onDestroy() {
+        synchronized (lifecycleLock) {
+            destroyed = true;
+            BoardVision.setPieceClassifier(null);
+        }
         if (display != null) display.release();
         if (reader != null) reader.close();
         if (projection != null) projection.stop();
-        BoardVision.setPieceClassifier(null);
         BoardVision.clearVisualSnapshot();
         if (visionThread != null) {
             visionThread.quitSafely();
