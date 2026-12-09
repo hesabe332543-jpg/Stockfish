@@ -21,8 +21,14 @@ public final class BoardVision {
     /** Receives consented frames; piece recognition is intentionally not inferred here. */
     public static void onFrame(Bitmap frame) {
         if (frame == null || frame.isRecycled()) return;
-        lastFrameWidth = frame.getWidth();
-        lastFrameHeight = frame.getHeight();
+        onFrameDimensions(frame.getWidth(), frame.getHeight());
+    }
+
+    /** Low-memory capture callback; no full-screen Bitmap copy is necessary yet. */
+    public static void onFrameDimensions(int width, int height) {
+        if (width <= 0 || height <= 0) return;
+        lastFrameWidth = width;
+        lastFrameHeight = height;
         lastFrameAt = SystemClock.elapsedRealtime();
     }
 
