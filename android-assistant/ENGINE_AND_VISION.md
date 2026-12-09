@@ -92,3 +92,29 @@ The new `PieceLabel` class maps explicit labels to standard FEN piece letters. `
 `BoardRecognitionGate` is a fail-closed boundary for a future image classifier. It requires exactly 64 square labels and 64 confidence values, rejects UNKNOWN/OCCLUDED/TRANSITION labels, rejects invalid or low confidence values (below 0.90), and only returns a board-placement FEN field when the labels pass material checks: one king per color, no more than 16 pieces or 8 pawns per side, no pawns on the first/eighth rank, and no adjacent kings. It does not classify pixels, prove the chess position is legal, or produce the other five FEN fields. It is not connected to automatic tapping. The automatic player continues to require a fresh complete FEN obtained from the game's accessibility text.
 
 The accessibility adapter now clears the cached position whenever the active window tree is unavailable, unreadable, or contains no verified FEN. This reduces the chance of acting on a stale board after leaving a game screen. It does not guarantee every game's accessibility tree exposes FEN.
+
+
+## Optional on-device piece classifier
+
+The Android app now has an optional LiteRT/Interpreter adapter. It looks for the model at:
+
+`app/src/main/assets/vision/piece-classifier.tflite`
+
+The model contract is fixed: one 96×96 RGB square, float32 values normalized to 0..1, and 13 float32 softmax outputs in the exact order in `vision/train_classifier.py` and `TFLitePieceClassifier.java`. The runtime checks input/output tensor dimensions and data types before accepting the model. LiteRT dependency is pinned to 2.4.1; Google's Android LiteRT documentation lists that release as current and supports the Interpreter API on Android API 24 and newer, which includes this app's Android 9 minimum. See https://developers.google.com/edge/litert/android.
+
+Each square is cropped from the calibrated quadrilateral using a perspective transform, with a small inset to reduce board-line interference. The app classifies all 64 squares at a low rate on the screen-capture worker thread. `RecognizedBoard` rejects the result unless all 64 labels exceed 0.88 confidence and 0.12 top-two margin, and the placement passes structural checks. The result is then compared with the game's latest accessibility-derived FEN. When a new FEN arrives, the previous visual result is invalidated; automatic moves wait for a fresh visual match whenever a trained classifier is installed.
+
+No `piece-classifier.tflite` model is included in the repository yet, so this integration currently reports that the classifier is not installed. It does not silently treat the handwritten reference labels as a trained model.
+
+## Training pipeline
+
+- `vision/prepare_dataset.py` validates annotated screenshots, corrects perspective to a top-down 8×8 grid, crops each square, rejects uncertain labels, and splits by game/session ID to avoid putting frames from one game into both training and test sets.
+- `vision/train_classifier.py` trains a compact 13-class model, evaluates it on the held-out test split, and refuses to export unless the minimum per-class sample counts are met and test accuracy reaches at least 90%.
+- `vision/requirements-training.txt` pins the training packages.
+- `.github/workflows/train-piece-classifier.yml` is a separate manual training workflow. It does not build the Android APK. Its output is an artifact containing the trained model, class order, and metrics. After review, the model must be placed in the Android assets path above before any future APK packaging.
+
+The images supplied so far have been manually catalogued and two standard starting-board layouts have been labeled square-by-square in `vision/staunton-reference-labels.json`. Those labels are references only because the original pixel crops are not present in the repository and there are not enough varied examples per class to train a general recognizer. The hand-held knight images are transition/occlusion examples and must not be treated as stable board frames.
+
+## Current validation state
+
+No Android APK build or model-training run has been started in this development stage. Source files and workflow definitions have been updated, but compilation, unit test execution, model quality, and real-device touch behavior remain unverified. A later readiness review must run the unit tests and inspect CI/build output, then test actual screenshots and touch behavior on the target Android 9 device before creating the APK.
