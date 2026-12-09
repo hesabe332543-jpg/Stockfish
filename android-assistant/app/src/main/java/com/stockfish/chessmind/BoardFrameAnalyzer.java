@@ -4,11 +4,8 @@ import android.content.Context;
 import android.graphics.Bitmap;
 
 /**
- * Low-cost visual feature sampler for a user-calibrated 8x8 board.
- *
- * It records appearance descriptors only. It deliberately does not label
- * squares as pieces or produce FEN because no trained piece-recognition model
- * is included in this project yet.
+ * Low-cost visual sampler and perspective-correct square cropper for a
+ * user-calibrated 8x8 board. Feature sampling alone does not identify pieces.
  */
 public final class BoardFrameAnalyzer {
     private BoardFrameAnalyzer() {}
@@ -41,8 +38,9 @@ public final class BoardFrameAnalyzer {
     }
 
     /**
-     * Extracts a rectified square patch. The 6% inset avoids most board-line pixels
-     * and the homography handles a manually calibrated oblique camera view.
+     * Extracts one square by canonical FEN coordinates (a8..h1). A board
+     * calibrated with black at the bottom is rotated 180 degrees on screen,
+     * so the canonical square is mapped before applying the perspective warp.
      */
     public static Bitmap extractSquarePatch(Context context, Bitmap frame,
                                             int column, int row, int outputSize) {
@@ -59,14 +57,21 @@ public final class BoardFrameAnalyzer {
         float[] corners = BoardGeometry.getCalibrationCorners(context);
         if (corners == null) return null;
 
+        String square = "" + (char) ('a' + column) + (char) ('8' - row);
+        int[] visibleCell = BoardPerspective.visualCellForSquare(
+                square, BoardGeometry.isWhiteAtBottom(context));
+        if (visibleCell == null) return null;
+        int visibleColumn = visibleCell[0];
+        int visibleRow = visibleCell[1];
+
         int[] pixels = new int[outputSize * outputSize];
         final float inset = 0.06f;
         for (int y = 0; y < outputSize; y++) {
-            float vWithin = outputSize == 1 ? 0.5f : y / (float) (outputSize - 1);
-            float v = (row + inset + vWithin * (1f - 2f * inset)) / 8f;
+            float vWithin = y / (float) (outputSize - 1);
+            float v = (visibleRow + inset + vWithin * (1f - 2f * inset)) / 8f;
             for (int x = 0; x < outputSize; x++) {
-                float uWithin = outputSize == 1 ? 0.5f : x / (float) (outputSize - 1);
-                float u = (column + inset + uWithin * (1f - 2f * inset)) / 8f;
+                float uWithin = x / (float) (outputSize - 1);
+                float u = (visibleColumn + inset + uWithin * (1f - 2f * inset)) / 8f;
                 float[] point = BoardPerspective.map(corners, u, v);
                 if (point == null) return null;
                 int px = clamp(Math.round(point[0] * scaleX), 0, frame.getWidth() - 1);
