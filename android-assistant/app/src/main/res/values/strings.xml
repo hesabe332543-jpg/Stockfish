@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">مساعد الشطرنج</string>
+    <string name="accessibility_description">يسمح لمساعد الشطرنج بتنفيذ النقرات التي تطلبها أنت داخل لعبة الشطرنج بعد تفعيل الخدمة.</string>
+</resources>
