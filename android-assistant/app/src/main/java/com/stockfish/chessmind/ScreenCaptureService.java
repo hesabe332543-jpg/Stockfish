@@ -107,6 +107,7 @@ public class ScreenCaptureService extends Service {
         if (display != null) display.release();
         if (reader != null) reader.close();
         if (projection != null) projection.stop();
+        BoardVision.clearVisualSnapshot();
         if (visionThread != null) {
             visionThread.quitSafely();
             visionThread = null;
