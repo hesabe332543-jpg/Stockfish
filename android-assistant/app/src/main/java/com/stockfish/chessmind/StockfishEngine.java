@@ -2,6 +2,7 @@ package com.stockfish.chessmind;
 
 import android.content.Context;
 import android.content.res.AssetManager;
+import android.content.res.AssetFileDescriptor;
 import android.os.Build;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -150,8 +151,22 @@ public final class StockfishEngine implements AutoCloseable {
             throw new IOException("ملف شبكة NNUE غير موجود داخل التطبيق.");
         }
         String networkName = networkAsset.substring(networkAsset.lastIndexOf('/') + 1);
-        copyAsset(context.getAssets(), networkAsset, new File(directory, networkName));
+        copyNetworkAssetIfNeeded(context.getAssets(), networkAsset,
+                new File(directory, networkName));
         return binary;
+    }
+
+    private void copyNetworkAssetIfNeeded(AssetManager assets, String assetName,
+                                          File destination) throws IOException {
+        try (AssetFileDescriptor descriptor = assets.openFd(assetName)) {
+            long packagedSize = descriptor.getLength();
+            // NNUE filenames contain a source hash. Same hash and same size means
+            // the large private copy is already present and does not need rewriting.
+            if (packagedSize > 0 && destination.isFile() && destination.length() == packagedSize) {
+                return;
+            }
+        }
+        copyAsset(assets, assetName, destination);
     }
 
     private void copyAsset(AssetManager assets, String assetName, File destination) throws IOException {
