@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "images": [
+    {
+      "image_id": "game-session-001-frame-0001",
+      "group_id": "game-session-001",
+      "image": "screenshots/frame-0001.png",
+      "board_type": "standard_8x8",
+      "frame_state": "stable",
+      "fen_source": "accessibility_verified",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "white_at_bottom": true,
+      "board_corners": {
+        "order": [
+          "top_left",
+          "top_right",
+          "bottom_right",
+          "bottom_left"
+        ],
+        "points": [
+          [500, 100],
+          [1300, 100],
+          [1300, 900],
+          [500, 900]
+        ]
+      }
+    }
+  ]
+}
