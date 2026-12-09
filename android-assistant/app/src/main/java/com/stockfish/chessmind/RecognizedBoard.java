@@ -2,11 +2,11 @@ package com.stockfish.chessmind;
 
 /**
  * Accepted board result from a piece classifier. A board is rejected when any
- * square is uncertain, confidence is too low, or the resulting placement is
- * structurally impossible for standard chess.
+ * square is uncertain, confidence is low, the winning class is ambiguous, or
+ * the board placement is structurally impossible for standard chess.
  */
 public final class RecognizedBoard {
-    public static final float MIN_CONFIDENCE = 0.88f;
+    public static final float MIN_CONFIDENCE = BoardRecognitionGate.MIN_CONFIDENCE;
     public static final float MIN_MARGIN = 0.12f;
 
     public final String placementFen;
@@ -23,24 +23,24 @@ public final class RecognizedBoard {
     public static RecognizedBoard fromPredictions(PieceClassifier.Prediction[] predictions) {
         if (predictions == null || predictions.length != 64) return null;
         String[] labels = new String[64];
+        float[] confidences = new float[64];
         double confidenceSum = 0;
 
         for (int i = 0; i < predictions.length; i++) {
             PieceClassifier.Prediction prediction = predictions[i];
-            if (prediction == null || !prediction.isUsable(MIN_CONFIDENCE, MIN_MARGIN)) {
-                return null;
-            }
-            if (PieceLabel.toFenSymbol(prediction.label) == 0 && !PieceLabel.isEmpty(prediction.label)) {
-                return null;
-            }
+            if (prediction == null
+                    || !prediction.isUsable(MIN_CONFIDENCE, MIN_MARGIN)) return null;
             labels[i] = prediction.label;
+            confidences[i] = prediction.confidence;
             confidenceSum += prediction.confidence;
         }
 
-        String placement = BoardPlacementEncoder.encode(labels);
-        if (placement == null) return null;
-        if (!FenParser.isValid(placement + " w - - 0 1")) return null;
-        return new RecognizedBoard(placement, (float) (confidenceSum / 64.0), 64);
+        BoardRecognitionGate.Result gate = BoardRecognitionGate.validate(labels, confidences);
+        if (!gate.accepted) return null;
+        if (!FenParser.isValid(gate.placementFen + " w - - 0 1")) return null;
+
+        return new RecognizedBoard(
+                gate.placementFen, (float) (confidenceSum / 64.0), 64);
     }
 
     public boolean matchesFen(String fen) {
