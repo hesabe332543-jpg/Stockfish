@@ -66,12 +66,10 @@ public final class BoardGeometry {
 
     public static float[] centerForSquare(Context context, String square) {
         if (square == null || !square.matches("[a-h][1-8]") || !isCalibrated(context)) return null;
-        boolean whiteAtBottom = isWhiteAtBottom(context);
-        int file = square.charAt(0) - 'a';
-        int rank = square.charAt(1) - '0';
-        int column = whiteAtBottom ? file : 7 - file;
-        int row = whiteAtBottom ? 8 - rank : rank - 1;
-        return getGridCenter(context, column, row);
+        int[] visualCell = BoardPerspective.visualCellForSquare(
+                square, isWhiteAtBottom(context));
+        if (visualCell == null) return null;
+        return getGridCenter(context, visualCell[0], visualCell[1]);
     }
 
     public static boolean isWhiteAtBottom(Context context) {
