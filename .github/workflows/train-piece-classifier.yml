@@ -27,6 +27,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r android-assistant/vision/requirements-training.txt
 
+      - name: Test FEN annotation and orientation helpers
+        run: |
+          python -m unittest discover -s android-assistant/vision/tests -v
+
       - name: Require real annotated gameplay screenshots
         run: |
           test -s android-assistant/vision/training-data/annotations.json || {
