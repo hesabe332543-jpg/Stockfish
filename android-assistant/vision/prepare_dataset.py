@@ -51,17 +51,6 @@ def split_for_group(group_id: str) -> str:
     return "test"
 
 
-def visual_cell_for_square(square: str, white_at_bottom: bool) -> tuple[int, int]:
-    """Return (visual_column, visual_row) for canonical square a8..h1."""
-    if square not in SQUARE_ORDER:
-        raise ValueError(f"Invalid chess square: {square!r}")
-    canonical_row = 8 - int(square[1])
-    canonical_column = ord(square[0]) - ord("a")
-    if white_at_bottom:
-        return canonical_column, canonical_row
-    return 7 - canonical_column, 7 - canonical_row
-
-
 def load_root(path: Path) -> list[dict[str, Any]]:
     data = json.loads(path.read_text(encoding="utf-8"))
     if isinstance(data, list):
@@ -245,10 +234,6 @@ def prepare_one(
     image_height, image_width = image.shape[:2]
     corners = validate_corners(annotation, image_width, image_height)
     squares = read_squares(annotation)
-    if "white_at_bottom" not in annotation or not isinstance(annotation["white_at_bottom"], bool):
-        raise ValueError(f"{image_id}: white_at_bottom must be explicitly true or false.")
-    white_at_bottom = annotation["white_at_bottom"]
-
     destination = np.asarray(
         [
             [0, 0],
