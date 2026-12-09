@@ -231,9 +231,11 @@ public final class StockfishEngine implements AutoCloseable {
         return false;
     }
 
-    public synchronized void setStrength(Strength value) throws IOException {
-        strength = value == null ? Strength.MEDIUM : value;
-        if (isRunning()) applyStrength();
+    public void setStrength(Strength value) throws IOException {
+        synchronized (searchLock) {
+            strength = value == null ? Strength.MEDIUM : value;
+            if (isRunning()) applyStrength();
+        }
     }
 
     private void applyStrength() throws IOException {
@@ -326,6 +328,8 @@ public final class StockfishEngine implements AutoCloseable {
 
     @Override public void close() {
         stopSearch();
-        stopProcess();
+        synchronized (searchLock) {
+            stopProcess();
+        }
     }
 }
