@@ -18,6 +18,22 @@ public class StockfishEngine {
             return true;
         } catch (Exception e) { stop(); return false; }
     }
+    /** Set a practical strength preset after UCI handshake completes. */
+    public void setStrength(String preset) throws Exception {
+        if ("خفيف".equals(preset)) {
+            send("setoption name Skill Level value 3");
+            send("setoption name UCI_LimitStrength value true");
+            send("setoption name UCI_Elo value 1350");
+        } else if ("قوي".equals(preset)) {
+            send("setoption name Skill Level value 20");
+            send("setoption name UCI_LimitStrength value false");
+        } else {
+            send("setoption name Skill Level value 12");
+            send("setoption name UCI_LimitStrength value true");
+            send("setoption name UCI_Elo value 1800");
+        }
+    }
+
     public void send(String command) throws Exception {
         if (input == null) throw new IllegalStateException("Stockfish is not running");
         input.write(command); input.newLine(); input.flush();
