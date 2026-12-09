@@ -138,7 +138,8 @@ public final class BoardVision {
         while (SystemClock.elapsedRealtime() <= deadline) {
             if (!expectedFen.equals(getCurrentFen())) return false;
             RecognizedBoard board = recognizedBoard;
-            if (board != null && board.matchesFen(expectedFen)) return true;
+            long age = SystemClock.elapsedRealtime() - lastRecognizedAt;
+            if (board != null && age >= 0 && age < 5000 && board.matchesFen(expectedFen)) return true;
             Thread.sleep(150);
         }
         return false;
@@ -163,6 +164,9 @@ public final class BoardVision {
             if (!verifiedFen.equals(currentFen)) {
                 currentFen = verifiedFen;
                 fenReadAt = SystemClock.elapsedRealtime();
+                recognizedBoard = null;
+                lastRecognizedAt = 0;
+                lastClassificationAt = 0;
                 FEN_LOCK.notifyAll();
             } else {
                 fenReadAt = SystemClock.elapsedRealtime();
