@@ -473,6 +473,7 @@ public class FloatingAssistantService extends Service {
         }
         stopService(new Intent(this, ScreenCaptureService.class));
         BoardVision.clearPosition();
+        BoardVision.clearVisualSnapshot();
         analysisRunning = false;
         showStatus("تم إيقاف التفكير واللعب والتقاط الشاشة.");
     }
@@ -501,6 +502,7 @@ public class FloatingAssistantService extends Service {
         if (playThread != null) playThread.interrupt();
         stopService(new Intent(this, ScreenCaptureService.class));
         BoardVision.clearPosition();
+        BoardVision.clearVisualSnapshot();
         if (engine != null) engine.close();
         if (currentView != null) {
             try { windowManager.removeView(currentView); } catch (Exception ignored) { }
