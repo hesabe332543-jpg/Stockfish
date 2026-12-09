@@ -54,6 +54,7 @@ public final class StockfishEngine implements AutoCloseable {
     private volatile BufferedWriter writer;
     private volatile Thread readerThread;
     private volatile boolean readerClosed;
+    private volatile boolean cancelRequested;
     private volatile String selectedAbi;
     private volatile Strength strength = Strength.MEDIUM;
     private volatile boolean skillOptionAvailable;
@@ -64,6 +65,7 @@ public final class StockfishEngine implements AutoCloseable {
 
     public void start(Context context) throws IOException {
         synchronized (searchLock) {
+        cancelRequested = false;
         if (isRunning()) return;
 
         selectedAbi = findPackagedAbi(context.getAssets());
@@ -72,6 +74,7 @@ public final class StockfishEngine implements AutoCloseable {
         }
 
         File binary = copyEngineAsset(context, selectedAbi);
+        if (cancelRequested) throw new IOException("تم إيقاف تهيئة محرك الشطرنج.");
         if (!binary.setExecutable(true, true) && !binary.canExecute()) {
             throw new IOException("تعذر منح محرك Stockfish إذن التشغيل.");
         }
@@ -81,11 +84,17 @@ public final class StockfishEngine implements AutoCloseable {
                 .redirectErrorStream(true)
                 .start();
 
-        process = started;
-        writer = new BufferedWriter(new OutputStreamWriter(
-                started.getOutputStream(), StandardCharsets.UTF_8));
-        readerClosed = false;
-        lines.clear();
+        synchronized (this) {
+            if (cancelRequested) {
+                started.destroyForcibly();
+                throw new IOException("تم إيقاف تهيئة محرك الشطرنج.");
+            }
+            process = started;
+            writer = new BufferedWriter(new OutputStreamWriter(
+                    started.getOutputStream(), StandardCharsets.UTF_8));
+            readerClosed = false;
+            lines.clear();
+        }
         startReader(started);
 
         try {
@@ -342,9 +351,8 @@ public final class StockfishEngine implements AutoCloseable {
     }
 
     @Override public void close() {
+        cancelRequested = true;
         stopSearch();
-        synchronized (searchLock) {
-            stopProcess();
-        }
+        stopProcess();
     }
 }
