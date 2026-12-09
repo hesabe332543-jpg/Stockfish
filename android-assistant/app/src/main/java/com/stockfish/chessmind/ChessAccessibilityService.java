@@ -1,6 +1,7 @@
 package com.stockfish.chessmind;
 
 import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.GestureDescription;
 import android.view.accessibility.AccessibilityEvent;
 import android.graphics.Path;
 import android.os.Build;
