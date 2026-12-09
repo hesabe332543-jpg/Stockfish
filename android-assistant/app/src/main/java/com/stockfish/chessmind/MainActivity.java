@@ -50,7 +50,7 @@ public class MainActivity extends Activity {
         root.addView(accessibility, new LinearLayout.LayoutParams(-1, -2));
 
         Button capture = new Button(this);
-        capture.setText("السماح بقراءة شاشة اللعبة");
+        capture.setText("السماح بالتقاط شاشة اللعبة");
         capture.setOnClickListener(v -> startActivity(new Intent(this, ScreenCaptureActivity.class)));
         root.addView(capture, new LinearLayout.LayoutParams(-1, -2));
 
