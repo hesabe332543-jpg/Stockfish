@@ -89,7 +89,7 @@ public final class StockfishEngine implements AutoCloseable {
 
         try {
             send("uci");
-            String handshake = readUntil("uciok", 12000);
+            String handshake = readUntil("uciok", 60000);
             skillOptionAvailable = hasOption(handshake, "Skill Level");
             hashOptionAvailable = hasOption(handshake, "Hash");
             threadsOptionAvailable = hasOption(handshake, "Threads");
@@ -97,7 +97,7 @@ public final class StockfishEngine implements AutoCloseable {
             eloOptionAvailable = hasOption(handshake, "UCI_Elo");
 
             send("isready");
-            readUntil("readyok", 12000);
+            readUntil("readyok", 30000);
             applyStrength();
             send("ucinewgame");
             send("isready");
