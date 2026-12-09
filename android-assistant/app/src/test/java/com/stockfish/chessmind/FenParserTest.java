@@ -16,6 +16,12 @@ public class FenParserTest {
                 FenParser.extractVerifiedFen(fen));
     }
 
+    @Test public void choosesLastFenWhenAccessibilityTextContainsHistory() {
+        String start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+        String afterE4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1";
+        assertEquals(afterE4, FenParser.extractVerifiedFen("History: " + start + " Current: " + afterE4));
+    }
+
     @Test public void rejectsRankWithWrongNumberOfSquares() {
         assertFalse(FenParser.isValid(
                 "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBN w KQkq - 0 1"));
