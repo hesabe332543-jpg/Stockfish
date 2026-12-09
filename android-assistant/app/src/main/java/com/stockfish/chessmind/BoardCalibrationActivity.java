@@ -38,6 +38,7 @@ public class BoardCalibrationActivity extends Activity {
         screenHeight = metrics.heightPixels;
 
         root = new FrameLayout(this);
+        root.setOnTouchListener((view, event) -> handleCalibrationTouch(event));
         instructions = new LinearLayout(this);
         instructions.setOrientation(LinearLayout.VERTICAL);
         instructions.setPadding(18, 14, 18, 14);
@@ -88,8 +89,8 @@ public class BoardCalibrationActivity extends Activity {
         setContentView(root);
     }
 
-    @Override public boolean onTouchEvent(MotionEvent event) {
-        if (!calibrationStarted || event.getAction() != MotionEvent.ACTION_DOWN) return super.onTouchEvent(event);
+    private boolean handleCalibrationTouch(MotionEvent event) {
+        if (!calibrationStarted || event.getAction() != MotionEvent.ACTION_DOWN) return false;
         float x = event.getRawX();
         float y = event.getRawY();
         if (firstX == 0 && firstY == 0) {
@@ -98,7 +99,6 @@ public class BoardCalibrationActivity extends Activity {
             Toast.makeText(this, "حسناً. المس الآن الزاوية السفلية اليمنى للرقعة.", Toast.LENGTH_LONG).show();
             return true;
         }
-
         boolean saved = BoardGeometry.save(this, firstX, firstY, x, y,
                 screenWidth, screenHeight, whiteAtBottom);
         if (saved) {
@@ -112,4 +112,6 @@ public class BoardCalibrationActivity extends Activity {
         }
         return true;
     }
+
+
 }
