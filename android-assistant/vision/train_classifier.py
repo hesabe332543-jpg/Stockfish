@@ -110,12 +110,15 @@ def main() -> int:
     parser.add_argument("--minimum-validation-per-class", type=int, default=8)
     parser.add_argument("--minimum-test-per-class", type=int, default=8)
     parser.add_argument("--minimum-test-accuracy", type=float, default=0.90)
+    parser.add_argument("--minimum-test-class-recall", type=float, default=0.75)
     args = parser.parse_args()
 
     if args.epochs < 1 or args.batch_size < 1:
         parser.error("--epochs and --batch-size must be positive.")
     if not 0.0 <= args.minimum_test_accuracy <= 1.0:
         parser.error("--minimum-test-accuracy must be between 0 and 1.")
+    if not 0.0 <= args.minimum_test_class_recall <= 1.0:
+        parser.error("--minimum-test-class-recall must be between 0 and 1.")
 
     counts = verify_sample_counts(
         args.dataset,
@@ -141,6 +144,31 @@ def main() -> int:
         train, validation_data=validation, epochs=args.epochs, callbacks=callbacks, verbose=2
     )
     test_loss, test_accuracy = model.evaluate(test, verbose=0)
+    confusion = np.zeros((len(CLASS_NAMES), len(CLASS_NAMES)), dtype=np.int64)
+    for test_images, test_labels in test:
+        probabilities = model(test_images, training=False).numpy()
+        actual = np.argmax(test_labels.numpy(), axis=1)
+        predicted = np.argmax(probabilities, axis=1)
+        np.add.at(confusion, (actual, predicted), 1)
+
+    supports = confusion.sum(axis=1)
+    true_positives = np.diag(confusion)
+    class_recall = np.divide(
+        true_positives,
+        supports,
+        out=np.zeros_like(true_positives, dtype=np.float64),
+        where=supports > 0,
+    )
+    per_class_recall = {
+        CLASS_NAMES[index]: float(class_recall[index])
+        for index in range(len(CLASS_NAMES))
+    }
+    worst_class_recall = float(np.min(class_recall))
+    accepted = bool(
+        test_accuracy >= args.minimum_test_accuracy
+        and worst_class_recall >= args.minimum_test_class_recall
+        and np.all(supports > 0)
+    )
 
     metrics = {
         "tensorflow_version": tf.__version__,
@@ -149,8 +177,12 @@ def main() -> int:
         "counts": counts,
         "test_loss": float(test_loss),
         "test_accuracy": float(test_accuracy),
+        "per_class_recall": per_class_recall,
+        "worst_class_recall": worst_class_recall,
+        "minimum_test_accuracy": args.minimum_test_accuracy,
+        "minimum_test_class_recall": args.minimum_test_class_recall,
         "epochs_completed": len(history.history.get("loss", [])),
-        "accepted": bool(test_accuracy >= args.minimum_test_accuracy),
+        "accepted": accepted,
     }
     metrics_path = args.output / "metrics.json"
     metrics_path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
@@ -159,7 +191,8 @@ def main() -> int:
     if not metrics["accepted"]:
         print(
             f"Refusing to export: test accuracy {test_accuracy:.4f} is below "
-            f"{args.minimum_test_accuracy:.4f}.",
+            f"{args.minimum_test_accuracy:.4f}, or the worst class recall "
+            f"{worst_class_recall:.4f} is below {args.minimum_test_class_recall:.4f}.",
             file=sys.stderr,
         )
         return 2
