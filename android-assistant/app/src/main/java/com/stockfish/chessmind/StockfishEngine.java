@@ -116,7 +116,7 @@ public final class StockfishEngine implements AutoCloseable {
             try (InputStream in = assets.open(asset)) {
                 if (in.read() >= 0) {
                     boolean hasNetwork = false;
-                    for (String name : assets.list("engine/" + abi)) {
+                    for (String name : assets.list("engine")) {
                         if (name.endsWith(".nnue")) hasNetwork = true;
                     }
                     if (hasNetwork) return abi;
@@ -137,16 +137,16 @@ public final class StockfishEngine implements AutoCloseable {
         copyAsset(context.getAssets(), "engine/" + abi + "/stockfish", binary);
 
         String networkAsset = null;
-        for (String name : context.getAssets().list("engine/" + abi)) {
+        for (String name : context.getAssets().list("engine")) {
             if (name.endsWith(".nnue")) {
                 if (networkAsset != null) {
                     throw new IOException("توجد أكثر من شبكة NNUE؛ يجب تضمين الشبكة الافتراضية فقط.");
                 }
-                networkAsset = "engine/" + abi + "/" + name;
+                networkAsset = "engine/" + name;
             }
         }
         if (networkAsset == null) {
-            throw new IOException("ملف شبكة NNUE غير موجود بجانب محرك Stockfish.");
+            throw new IOException("ملف شبكة NNUE غير موجود داخل التطبيق.");
         }
         String networkName = networkAsset.substring(networkAsset.lastIndexOf('/') + 1);
         copyAsset(context.getAssets(), networkAsset, new File(directory, networkName));
