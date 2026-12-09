@@ -5,33 +5,126 @@ import android.graphics.Bitmap;
 import android.os.SystemClock;
 
 /**
- * Bridge between accessibility-provided positions and consented screenshot features.
- * Screenshot features are diagnostics only until a trained piece classifier exists.
+ * Bridges consented screenshot frames, optional on-device piece classification,
+ * and the game's accessibility-derived FEN. It never invents missing FEN fields.
  */
 public final class BoardVision {
     private static final Object FEN_LOCK = new Object();
+    private static final long FEATURE_INTERVAL_MS = 900;
+    private static final long CLASSIFICATION_INTERVAL_MS = 2800;
+    private static final int CLASSIFIER_PATCH_SIZE = 64;
+
     private static volatile String currentFen;
     private static volatile long fenReadAt;
     private static volatile long lastFrameAt;
     private static volatile int lastFrameWidth;
     private static volatile int lastFrameHeight;
     private static volatile long lastFeatureAnalysisAt;
+    private static volatile long lastClassificationAt;
     private static volatile BoardFrameAnalyzer.Snapshot visualSnapshot;
+    private static volatile RecognizedBoard recognizedBoard;
+    private static volatile PieceClassifier pieceClassifier;
 
     private BoardVision() {}
 
-    /** Receives consented frames and samples calibrated square appearance at a low rate. */
+    /** Receives consented frames and samples/classifies only on a worker thread. */
     public static void onFrame(Context context, Bitmap frame) {
         if (frame == null || frame.isRecycled()) return;
         onFrameDimensions(frame.getWidth(), frame.getHeight());
         long now = SystemClock.elapsedRealtime();
-        if (now - lastFeatureAnalysisAt < 700) return;
-        lastFeatureAnalysisAt = now;
-        try {
-            visualSnapshot = BoardFrameAnalyzer.analyze(context, frame);
-        } catch (RuntimeException ignored) {
-            visualSnapshot = null;
+
+        if (now - lastFeatureAnalysisAt >= FEATURE_INTERVAL_MS) {
+            lastFeatureAnalysisAt = now;
+            try {
+                visualSnapshot = BoardFrameAnalyzer.analyze(context, frame);
+            } catch (RuntimeException ignored) {
+                visualSnapshot = null;
+            }
         }
+
+        PieceClassifier classifier = pieceClassifier;
+        if (classifier != null && now - lastClassificationAt >= CLASSIFICATION_INTERVAL_MS) {
+            lastClassificationAt = now;
+            classifyVisibleBoard(context, frame, classifier);
+        }
+    }
+
+    private static void classifyVisibleBoard(Context context, Bitmap frame,
+                                              PieceClassifier classifier) {
+        if (context == null || !BoardGeometry.isCalibrated(context)) {
+            recognizedBoard = null;
+            return;
+        }
+
+        PieceClassifier.Prediction[] predictions = new PieceClassifier.Prediction[64];
+        int index = 0;
+        try {
+            for (int row = 0; row < 8; row++) {
+                for (int column = 0; column < 8; column++) {
+                    Bitmap patch = BoardFrameAnalyzer.extractSquarePatch(
+                            context, frame, column, row, CLASSIFIER_PATCH_SIZE);
+                    if (patch == null) {
+                        recognizedBoard = null;
+                        return;
+                    }
+                    try {
+                        predictions[index++] = classifier.classify(patch);
+                    } finally {
+                        if (!patch.isRecycled()) patch.recycle();
+                    }
+                    if (classifier != pieceClassifier) {
+                        recognizedBoard = null;
+                        return;
+                    }
+                }
+            }
+            recognizedBoard = RecognizedBoard.fromPredictions(predictions);
+        } catch (Exception ignored) {
+            recognizedBoard = null;
+        }
+    }
+
+    public static void setPieceClassifier(PieceClassifier classifier) {
+        PieceClassifier previous = pieceClassifier;
+        pieceClassifier = classifier;
+        recognizedBoard = null;
+        lastClassificationAt = 0;
+        if (previous != null && previous != classifier) {
+            try { previous.close(); } catch (Exception ignored) { }
+        }
+    }
+
+    public static boolean isClassifierAvailable() {
+        return pieceClassifier != null;
+    }
+
+    public static RecognizedBoard getRecognizedBoard() {
+        return recognizedBoard;
+    }
+
+    /** True only when a full 64-square visual read agrees with a fresh game FEN. */
+    public static boolean isCurrentFenVisuallyConfirmed() {
+        String fen = getCurrentFen();
+        RecognizedBoard board = recognizedBoard;
+        return pieceClassifier == null || (fen != null && board != null && board.matchesFen(fen));
+    }
+
+    /**
+     * Waits briefly for the camera classifier to confirm the same board as the
+     * game's FEN. With no trained model packaged, accessibility FEN remains the
+     * existing source of truth and this method does not invent visual certainty.
+     */
+    public static boolean waitForVisualConfirmation(String expectedFen, long timeoutMs)
+            throws InterruptedException {
+        if (pieceClassifier == null) return true;
+        long deadline = SystemClock.elapsedRealtime() + Math.max(0, timeoutMs);
+        while (SystemClock.elapsedRealtime() <= deadline) {
+            if (!expectedFen.equals(getCurrentFen())) return false;
+            RecognizedBoard board = recognizedBoard;
+            if (board != null && board.matchesFen(expectedFen)) return true;
+            Thread.sleep(150);
+        }
+        return false;
     }
 
     public static void onFrameDimensions(int width, int height) {
@@ -60,7 +153,7 @@ public final class BoardVision {
         }
     }
 
-    /** Returns a fresh accessibility-derived FEN; screenshot features never fabricate FEN. */
+    /** Returns a fresh accessibility-derived FEN; screenshot classification never fabricates fields. */
     public static String getCurrentFen() {
         String fen = currentFen;
         long age = SystemClock.elapsedRealtime() - fenReadAt;
@@ -100,8 +193,10 @@ public final class BoardVision {
 
     public static void clearVisualSnapshot() {
         visualSnapshot = null;
+        recognizedBoard = null;
         lastFrameAt = 0;
         lastFeatureAnalysisAt = 0;
+        lastClassificationAt = 0;
         lastFrameWidth = 0;
         lastFrameHeight = 0;
     }
