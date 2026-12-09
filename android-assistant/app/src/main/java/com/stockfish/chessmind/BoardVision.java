@@ -23,6 +23,7 @@ public final class BoardVision {
     private static volatile long lastFeatureAnalysisAt;
     private static volatile long lastClassificationAt;
     private static volatile long lastRecognizedAt;
+    private static volatile long lastRecognizedFrameAt;
     private static volatile BoardFrameAnalyzer.Snapshot visualSnapshot;
     private static volatile RecognizedBoard recognizedBoard;
     private static volatile PieceClassifier pieceClassifier;
@@ -48,13 +49,14 @@ public final class BoardVision {
         PieceClassifier classifier = pieceClassifier;
         if (classifier != null && now - lastClassificationAt >= CLASSIFICATION_INTERVAL_MS) {
             lastClassificationAt = now;
-            classifyVisibleBoard(context, frame, classifier);
+            classifyVisibleBoard(context, frame, classifier, now);
         }
     }
 
     private static void classifyVisibleBoard(Context context, Bitmap frame,
-                                              PieceClassifier classifier) {
-        if (context == null || !BoardGeometry.isCalibrated(context)) {
+                                              PieceClassifier classifier, long frameCapturedAt) {
+        if (context == null || !BoardGeometry.isCalibrated(context)
+                || frameCapturedAt < fenChangedAt) {
             recognizedBoard = null;
             return;
         }
@@ -82,8 +84,18 @@ public final class BoardVision {
                     return;
                 }
             }
-            recognizedBoard = RecognizedBoard.fromPredictions(predictions);
-            lastRecognizedAt = SystemClock.elapsedRealtime();
+            RecognizedBoard result = RecognizedBoard.fromPredictions(predictions);
+            long completedAt = SystemClock.elapsedRealtime();
+            // Discard an image if the game position changed while its 64 squares were classified.
+            if (frameCapturedAt < fenChangedAt) {
+                recognizedBoard = null;
+                lastRecognizedAt = 0;
+                lastRecognizedFrameAt = 0;
+                return;
+            }
+            recognizedBoard = result;
+            lastRecognizedAt = completedAt;
+            lastRecognizedFrameAt = frameCapturedAt;
         } catch (Exception ignored) {
             recognizedBoard = null;
         }
@@ -95,6 +107,7 @@ public final class BoardVision {
         recognizedBoard = null;
         lastClassificationAt = 0;
         lastRecognizedAt = 0;
+        lastRecognizedFrameAt = 0;
         classifierStatus = classifier == null
                 ? "نموذج تمييز القطع غير مثبت."
                 : "نموذج تمييز القطع جاهز: " + classifier.getModelVersion();
@@ -123,9 +136,9 @@ public final class BoardVision {
     public static boolean isCurrentFenVisuallyConfirmed() {
         String fen = getCurrentFen();
         RecognizedBoard board = recognizedBoard;
-        long age = SystemClock.elapsedRealtime() - lastRecognizedAt;
+        long age = SystemClock.elapsedRealtime() - lastRecognizedFrameAt;
         return pieceClassifier == null || (fen != null && board != null
-                && age >= 0 && age < 5000 && lastRecognizedAt >= fenChangedAt
+                && age >= 0 && age < 5000 && lastRecognizedFrameAt >= fenChangedAt
                 && board.matchesFen(fen));
     }
 
@@ -141,9 +154,9 @@ public final class BoardVision {
         while (SystemClock.elapsedRealtime() <= deadline) {
             if (!expectedFen.equals(getCurrentFen())) return false;
             RecognizedBoard board = recognizedBoard;
-            long age = SystemClock.elapsedRealtime() - lastRecognizedAt;
+            long age = SystemClock.elapsedRealtime() - lastRecognizedFrameAt;
             if (board != null && age >= 0 && age < 5000
-                    && lastRecognizedAt >= fenChangedAt && board.matchesFen(expectedFen)) return true;
+                    && lastRecognizedFrameAt >= fenChangedAt && board.matchesFen(expectedFen)) return true;
             Thread.sleep(150);
         }
         return false;
@@ -171,6 +184,7 @@ public final class BoardVision {
                 fenChangedAt = fenReadAt;
                 recognizedBoard = null;
                 lastRecognizedAt = 0;
+                lastRecognizedFrameAt = 0;
                 lastClassificationAt = 0;
                 FEN_LOCK.notifyAll();
             } else {
@@ -212,6 +226,7 @@ public final class BoardVision {
             fenChangedAt = 0;
             recognizedBoard = null;
             lastRecognizedAt = 0;
+            lastRecognizedFrameAt = 0;
             FEN_LOCK.notifyAll();
         }
     }
@@ -227,6 +242,7 @@ public final class BoardVision {
         lastFeatureAnalysisAt = 0;
         lastClassificationAt = 0;
         lastRecognizedAt = 0;
+        lastRecognizedFrameAt = 0;
         lastFrameWidth = 0;
         lastFrameHeight = 0;
     }
