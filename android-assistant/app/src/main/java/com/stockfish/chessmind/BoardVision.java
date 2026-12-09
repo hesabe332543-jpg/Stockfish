@@ -16,6 +16,7 @@ public final class BoardVision {
 
     private static volatile String currentFen;
     private static volatile long fenReadAt;
+    private static volatile long fenChangedAt;
     private static volatile long lastFrameAt;
     private static volatile int lastFrameWidth;
     private static volatile int lastFrameHeight;
@@ -123,7 +124,8 @@ public final class BoardVision {
         RecognizedBoard board = recognizedBoard;
         long age = SystemClock.elapsedRealtime() - lastRecognizedAt;
         return pieceClassifier == null || (fen != null && board != null
-                && age >= 0 && age < 5000 && board.matchesFen(fen));
+                && age >= 0 && age < 5000 && lastRecognizedAt >= fenChangedAt
+                && board.matchesFen(fen));
     }
 
     /**
@@ -139,7 +141,8 @@ public final class BoardVision {
             if (!expectedFen.equals(getCurrentFen())) return false;
             RecognizedBoard board = recognizedBoard;
             long age = SystemClock.elapsedRealtime() - lastRecognizedAt;
-            if (board != null && age >= 0 && age < 5000 && board.matchesFen(expectedFen)) return true;
+            if (board != null && age >= 0 && age < 5000
+                    && lastRecognizedAt >= fenChangedAt && board.matchesFen(expectedFen)) return true;
             Thread.sleep(150);
         }
         return false;
@@ -164,6 +167,7 @@ public final class BoardVision {
             if (!verifiedFen.equals(currentFen)) {
                 currentFen = verifiedFen;
                 fenReadAt = SystemClock.elapsedRealtime();
+                fenChangedAt = fenReadAt;
                 recognizedBoard = null;
                 lastRecognizedAt = 0;
                 lastClassificationAt = 0;
@@ -204,6 +208,9 @@ public final class BoardVision {
         synchronized (FEN_LOCK) {
             currentFen = null;
             fenReadAt = 0;
+            fenChangedAt = 0;
+            recognizedBoard = null;
+            lastRecognizedAt = 0;
             FEN_LOCK.notifyAll();
         }
     }
