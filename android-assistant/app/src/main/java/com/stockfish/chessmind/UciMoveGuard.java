@@ -95,8 +95,11 @@ public final class UciMoveGuard {
         if (rights.indexOf(right) < 0) return reject("حق التبييت غير موجود في الوضعية.");
         char rook = FenParser.getPieceAt(fen, rookFrom);
         if (rook != (white ? 'R' : 'r')) return reject("القلعة المطلوبة للتبييت غير موجودة.");
+        String rookPath = ("Q".equals(right) || "q".equals(right))
+                ? (white ? "b1" : "b8") : null;
         if (FenParser.getPieceAt(fen, betweenA) != 0
-                || FenParser.getPieceAt(fen, betweenB) != 0 || target != 0) {
+                || FenParser.getPieceAt(fen, betweenB) != 0 || target != 0
+                || (rookPath != null && FenParser.getPieceAt(fen, rookPath) != 0)) {
             return reject("مربعات التبييت ليست فارغة.");
         }
         return allow();
@@ -114,7 +117,6 @@ public final class UciMoveGuard {
             if (rankDelta == direction) return allow();
             int homeRank = "w".equals(side) ? 2 : 7;
             int middleRank = fromRank + direction;
-            int middleIndex = (8 - middleRank) * 8 + fromFile;
             if (fromRank == homeRank && rankDelta == 2 * direction) {
                 if (FenParser.getPieceAt(fen,
                         "" + (char) ('a' + fromFile) + middleRank) == 0) return allow();
