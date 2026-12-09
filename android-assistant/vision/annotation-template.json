@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "image_id": "replace-with-unique-id",
+  "source_kind": "game_screenshot",
+  "visual_profile": "traditional_2d",
+  "camera_view": "top_down",
+  "board_type": "standard_8x8",
+  "board_corners": {
+    "order": ["top_left", "top_right", "bottom_right", "bottom_left"],
+    "points": [[0, 0], [0, 0], [0, 0], [0, 0]]
+  },
+  "white_at_bottom": true,
+  "frame_state": "stable",
+  "occlusion": "none",
+  "squares": [
+    {
+      "square": "a8",
+      "label": "UNKNOWN",
+      "confidence": 0.0
+    }
+  ],
+  "fen": null,
+  "standard_chess_rules_confirmed": false,
+  "notes": "Add all 64 squares before using this sample for supervised training."
+}
