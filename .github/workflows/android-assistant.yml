@@ -27,7 +27,7 @@ jobs:
         working-directory: src
         run: |
           make net
-          NET_FILE="$(sed -n 's/.*#define EvalFileDefaultName "\\([^"]*\\.nnue\\)".*/\\1/p' evaluate.h)"
+          NET_FILE="$(sed -n 's/.*#define EvalFileDefaultName "\([^"]*\.nnue\)".*/\1/p' evaluate.h)"
           test -n "$NET_FILE"
           test -s "$NET_FILE"
           mkdir -p "../android-assistant/app/src/main/assets/engine"
@@ -47,8 +47,8 @@ jobs:
             else
               COMPILER="armv7a-linux-androideabi28-clang++"
             fi
-            make -j2 build ARCH="$ARCH" COMP=ndk COMPCXX="$COMPILER"
-            make strip ARCH="$ARCH" COMP=ndk COMPCXX="$COMPILER"
+            make -j2 build ARCH="$ARCH" COMP=ndk COMPCXX="$COMPILER" STRIP=llvm-strip LDFLAGS="-static -Wno-unused-command-line-argument"
+            make strip ARCH="$ARCH" COMP=ndk COMPCXX="$COMPILER" STRIP=llvm-strip
             test -x ./stockfish
             mkdir -p "../android-assistant/app/src/main/assets/engine/$ABI"
             install -m 755 ./stockfish "../android-assistant/app/src/main/assets/engine/$ABI/stockfish"
@@ -101,6 +101,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Run unit tests
+        run: gradle -p android-assistant :app:testDebugUnitTest
 
       - name: Assemble debug APK
         run: gradle -p android-assistant :app:assembleDebug
