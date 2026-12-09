@@ -182,10 +182,10 @@ public class FloatingAssistantService extends Service {
         } else {
             classifier = "الرؤية: النموذج يعمل وينتظر وضعية مؤكدة";
         }
-        return accessibility + "\\n" + board + "\\n" + calibration
-                + "\\n" + engineState + "\\n" + samples + "\\n" + classifier
-                + "\\nطريقة الحركة: " + (dragMoves ? "سحب" : "ضغطتان")
-                + "\\nلونك: " + ("w".equals(playerSide) ? "الأبيض" : "الأسود")
+        return accessibility + "\n" + board + "\n" + calibration
+                + "\n" + engineState + "\n" + samples + "\n" + classifier
+                + "\nطريقة الحركة: " + (dragMoves ? "سحب" : "ضغطتان")
+                + "\nلونك: " + ("w".equals(playerSide) ? "الأبيض" : "الأسود")
                 + "  |  العقل: " + strength.arabicName;
     }
 
