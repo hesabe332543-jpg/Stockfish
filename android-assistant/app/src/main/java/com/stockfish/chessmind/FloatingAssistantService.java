@@ -297,7 +297,12 @@ public class FloatingAssistantService extends Service {
         showStatus("جارٍ تشغيل عقل Stockfish وتحليل الوضعية...");
         new Thread(() -> {
             try {
+                if (!analysisRunning) return;
                 if (!engine.isRunning()) engine.start(getApplicationContext());
+                if (!analysisRunning) {
+                    engine.close();
+                    return;
+                }
                 engine.setStrength(strength);
                 String move = engine.bestMove(fen);
                 showStatus("أفضل نقلة: " + move);
@@ -345,7 +350,12 @@ public class FloatingAssistantService extends Service {
     private void runAutomaticPlay() {
         boolean endedNormally = false;
         try {
+            if (!autoPlay) return;
             if (!engine.isRunning()) engine.start(getApplicationContext());
+            if (!autoPlay) {
+                engine.close();
+                return;
+            }
             engine.setStrength(strength);
 
             while (autoPlay && !Thread.currentThread().isInterrupted()) {
