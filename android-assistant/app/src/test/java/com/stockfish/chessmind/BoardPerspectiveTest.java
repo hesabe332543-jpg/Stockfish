@@ -29,4 +29,24 @@ public class BoardPerspectiveTest {
         float[] corners = {-1, 100, 900, 100, 900, 900, 100, 900};
         assertFalse(BoardPerspective.isValid(corners, 1000, 1000));
     }
+    @Test public void mapsCanonicalSquaresWhenWhiteIsAtBottom() {
+        assertArrayEquals(new int[]{0, 0}, BoardPerspective.visualCellForSquare("a8", true));
+        assertArrayEquals(new int[]{7, 0}, BoardPerspective.visualCellForSquare("h8", true));
+        assertArrayEquals(new int[]{0, 7}, BoardPerspective.visualCellForSquare("a1", true));
+        assertArrayEquals(new int[]{7, 7}, BoardPerspective.visualCellForSquare("h1", true));
+    }
+
+    @Test public void mapsCanonicalSquaresWhenBlackIsAtBottom() {
+        assertArrayEquals(new int[]{7, 7}, BoardPerspective.visualCellForSquare("a8", false));
+        assertArrayEquals(new int[]{0, 7}, BoardPerspective.visualCellForSquare("h8", false));
+        assertArrayEquals(new int[]{7, 0}, BoardPerspective.visualCellForSquare("a1", false));
+        assertArrayEquals(new int[]{0, 0}, BoardPerspective.visualCellForSquare("h1", false));
+    }
+
+    @Test public void rejectsInvalidSquareNames() {
+        assertNull(BoardPerspective.visualCellForSquare("i4", true));
+        assertNull(BoardPerspective.visualCellForSquare("a9", false));
+        assertNull(BoardPerspective.visualCellForSquare(null, true));
+    }
+
 }
