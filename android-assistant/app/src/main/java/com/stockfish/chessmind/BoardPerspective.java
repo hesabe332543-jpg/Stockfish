@@ -44,6 +44,20 @@ public final class BoardPerspective {
         return ax * by - ay * bx;
     }
 
+    /**
+     * Maps a canonical chess square to its visual cell after the user chooses
+     * which side of the board is at the bottom. Return order is {column, row}
+     * measured from the visible top-left corner.
+     */
+    public static int[] visualCellForSquare(String square, boolean whiteAtBottom) {
+        if (square == null || !square.matches("[a-h][1-8]")) return null;
+        int file = square.charAt(0) - 'a';
+        int rank = square.charAt(1) - '0';
+        int column = whiteAtBottom ? file : 7 - file;
+        int row = whiteAtBottom ? 8 - rank : rank - 1;
+        return new int[] {column, row};
+    }
+
     /** Maps normalized board coordinates (u,v) in the unit square to screen pixels. */
     public static float[] map(float[] p, float u, float v) {
         if (p == null || p.length != 8 || u < 0 || u > 1 || v < 0 || v > 1) return null;
