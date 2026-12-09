@@ -6,6 +6,10 @@ android {
     namespace 'com.stockfish.chessmind'
     compileSdk 35
 
+    androidResources {
+        noCompress += ['nnue']
+    }
+
     defaultConfig {
         applicationId 'com.stockfish.chessmind'
         minSdk 28
