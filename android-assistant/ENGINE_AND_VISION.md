@@ -109,7 +109,7 @@ No `piece-classifier.tflite` model is included in the repository yet, so this in
 ## Training pipeline
 
 - `vision/prepare_dataset.py` validates annotated screenshots, corrects perspective to a top-down 8×8 grid, crops each square, rejects uncertain labels, and splits by game/session ID to avoid putting frames from one game into both training and test sets.
-- `vision/train_classifier.py` trains a compact 13-class model, evaluates it on the held-out test split, and refuses to export unless the minimum per-class sample counts are met and test accuracy reaches at least 90%.
+- `vision/train_classifier.py` trains a compact 13-class model, evaluates it on the held-out test split, and refuses to export unless the minimum per-class sample counts are met and test accuracy reaches at least 90% and every class has at least 75% recall.
 - `vision/requirements-training.txt` pins the training packages.
 - `.github/workflows/train-piece-classifier.yml` is a separate manual training workflow. It does not build the Android APK. Its output is an artifact containing the trained model, class order, and metrics. After review, the model must be placed in the Android assets path above before any future APK packaging.
 
