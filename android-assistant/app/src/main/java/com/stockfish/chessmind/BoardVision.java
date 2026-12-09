@@ -98,6 +98,14 @@ public final class BoardVision {
         return visualSnapshot;
     }
 
+    public static void clearVisualSnapshot() {
+        visualSnapshot = null;
+        lastFrameAt = 0;
+        lastFeatureAnalysisAt = 0;
+        lastFrameWidth = 0;
+        lastFrameHeight = 0;
+    }
+
     public static int getLastFrameWidth() { return lastFrameWidth; }
     public static int getLastFrameHeight() { return lastFrameHeight; }
     public static long getLastFrameAt() { return lastFrameAt; }
