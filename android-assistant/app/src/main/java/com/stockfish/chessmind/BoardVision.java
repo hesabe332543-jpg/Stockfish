@@ -1,12 +1,12 @@
 package com.stockfish.chessmind;
 
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.os.SystemClock;
 
 /**
- * Fail-closed bridge from a game's accessibility tree to Stockfish.
- * Screenshot frames are received for diagnostics only; they are not guessed
- * into piece positions. A position is accepted only as a complete valid FEN.
+ * Bridge between accessibility-provided positions and consented screenshot features.
+ * Screenshot features are diagnostics only until a trained piece classifier exists.
  */
 public final class BoardVision {
     private static final Object FEN_LOCK = new Object();
@@ -15,16 +15,25 @@ public final class BoardVision {
     private static volatile long lastFrameAt;
     private static volatile int lastFrameWidth;
     private static volatile int lastFrameHeight;
+    private static volatile long lastFeatureAnalysisAt;
+    private static volatile BoardFrameAnalyzer.Snapshot visualSnapshot;
 
     private BoardVision() {}
 
-    /** Receives consented frames; piece recognition is intentionally not inferred here. */
-    public static void onFrame(Bitmap frame) {
+    /** Receives consented frames and samples calibrated square appearance at a low rate. */
+    public static void onFrame(Context context, Bitmap frame) {
         if (frame == null || frame.isRecycled()) return;
         onFrameDimensions(frame.getWidth(), frame.getHeight());
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastFeatureAnalysisAt < 700) return;
+        lastFeatureAnalysisAt = now;
+        try {
+            visualSnapshot = BoardFrameAnalyzer.analyze(context, frame);
+        } catch (RuntimeException ignored) {
+            visualSnapshot = null;
+        }
     }
 
-    /** Low-memory capture callback; no full-screen Bitmap copy is necessary yet. */
     public static void onFrameDimensions(int width, int height) {
         if (width <= 0 || height <= 0) return;
         lastFrameWidth = width;
@@ -32,7 +41,7 @@ public final class BoardVision {
         lastFrameAt = SystemClock.elapsedRealtime();
     }
 
-    /** Extracts a complete FEN only when a game's accessibility labels expose it. */
+    /** A complete FEN is accepted only when exposed by the game's accessibility labels. */
     public static void onAccessibilityText(CharSequence text) {
         String verifiedFen = FenParser.extractVerifiedFen(text);
         if (verifiedFen == null) {
@@ -51,7 +60,7 @@ public final class BoardVision {
         }
     }
 
-    /** Returns a fresh FEN; old positions are never used for automation. */
+    /** Returns a fresh accessibility-derived FEN; screenshot features never fabricate FEN. */
     public static String getCurrentFen() {
         String fen = currentFen;
         long age = SystemClock.elapsedRealtime() - fenReadAt;
@@ -83,6 +92,10 @@ public final class BoardVision {
             fenReadAt = 0;
             FEN_LOCK.notifyAll();
         }
+    }
+
+    public static BoardFrameAnalyzer.Snapshot getVisualSnapshot() {
+        return visualSnapshot;
     }
 
     public static int getLastFrameWidth() { return lastFrameWidth; }
