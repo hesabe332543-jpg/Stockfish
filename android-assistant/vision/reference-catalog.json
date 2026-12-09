@@ -1,0 +1,70 @@
+{
+  "catalog_version": 1,
+  "origin": "visual review of images supplied in this conversation",
+  "is_training_dataset": false,
+  "samples": [
+    {
+      "id": "classic_piece_set_isolated",
+      "visual_group": "traditional_staunton",
+      "view": "front",
+      "labels_visible": ["black_pieces", "white_pieces", "king", "queen", "rook", "bishop", "knight", "pawn"],
+      "use": "shape and color reference only",
+      "limits": "isolated pieces do not show square placement or a complete game position"
+    },
+    {
+      "id": "classic_start_top_view",
+      "visual_group": "traditional_staunton",
+      "view": "top_down",
+      "board": "8x8_square_grid",
+      "position": "starting_position",
+      "use": "board boundaries, square alternation, standard initial arrangement"
+    },
+    {
+      "id": "classic_midgame_oblique",
+      "visual_group": "traditional_staunton",
+      "view": "oblique_perspective",
+      "board": "8x8_square_grid",
+      "position": "midgame",
+      "use": "perspective and partially occupied board reference"
+    },
+    {
+      "id": "piece_move_hand_occlusion",
+      "visual_group": "traditional_staunton",
+      "view": "low_close_up",
+      "occlusion": "human_hand",
+      "use": "identify occlusion as an uncertain frame and avoid committing a move"
+    },
+    {
+      "id": "candy_themed_chess",
+      "visual_group": "themed_2d",
+      "view": "top_down",
+      "board": "appears_square_tiled",
+      "pieces": "custom_candy_shapes",
+      "use": "future custom-piece profile; requires explicit piece-to-chess mapping"
+    },
+    {
+      "id": "fantasy_and_arcane_chess",
+      "visual_group": "themed_3d",
+      "view": "oblique_perspective",
+      "board": "square_grid_or_glowing_tiles",
+      "pieces": "fantasy_units",
+      "use": "future 3D profile; needs real gameplay captures and verified rules"
+    },
+    {
+      "id": "voxel_chess_world",
+      "visual_group": "voxel_3d",
+      "view": "oblique_perspective",
+      "board": "square_grid",
+      "pieces": "voxel_models",
+      "use": "future perspective and silhouette profile"
+    },
+    {
+      "id": "hex_sector_board",
+      "visual_group": "variant_or_tactics",
+      "view": "oblique_perspective",
+      "board": "hexagonal_cells",
+      "pieces": "custom_units",
+      "use": "not compatible with standard Stockfish chess positions unless a separate rules adapter exists"
+    }
+  ]
+}
