@@ -47,7 +47,8 @@ jobs:
             else
               COMPILER="armv7a-linux-androideabi28-clang++"
             fi
-            make -j2 build ARCH="$ARCH" COMP=ndk COMPCXX="$COMPILER" STRIP=llvm-strip LDFLAGS="-static -Wno-unused-command-line-argument"
+            export LDFLAGS="-static -Wno-unused-command-line-argument"
+            make -j2 build ARCH="$ARCH" COMP=ndk COMPCXX="$COMPILER" STRIP=llvm-strip
             make strip ARCH="$ARCH" COMP=ndk COMPCXX="$COMPILER" STRIP=llvm-strip
             test -x ./stockfish
             mkdir -p "../android-assistant/app/src/main/assets/engine/$ABI"
