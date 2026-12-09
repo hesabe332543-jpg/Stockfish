@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 /** Strict structural validation and extraction of standard six-field chess FEN. */
 public final class FenParser {
     private static final Pattern FEN_PATTERN = Pattern.compile(
-            "([rnbqkpRNBQKP1-8]+(?:/[rnbqkpRNBQKP1-8]+){7})\\s+([wb])\\s+([KQkq-]+)\\s+(-|[a-h][36])\\s+(\\\\d+)\\s+([1-9]\\\\d*)"
+            "([rnbqkpRNBQKP1-8]+(?:/[rnbqkpRNBQKP1-8]+){7})\\s+([wb])\\s+([KQkq-]+)\\s+(-|[a-h][36])\\s+(\\d+)\\s+([1-9]\\d*)"
     );
 
     private FenParser() {}
