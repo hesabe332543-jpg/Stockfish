@@ -138,6 +138,19 @@ def labels_from_verified_fen(fen: str) -> dict[str, dict[str, Any]]:
     return result
 
 
+def visual_cell_for_square(square: str, white_at_bottom: bool) -> tuple[int, int]:
+    """Return (column,row) from the visible top-left for canonical chess coordinates."""
+    if not isinstance(square, str) or not re.fullmatch(r"[a-h][1-8]", square):
+        raise ValueError(f"Invalid chess square: {square!r}")
+    if not isinstance(white_at_bottom, bool):
+        raise ValueError("white_at_bottom must be an explicit boolean.")
+    file_index = ord(square[0]) - ord("a")
+    rank = int(square[1])
+    if white_at_bottom:
+        return file_index, 8 - rank
+    return 7 - file_index, rank - 1
+
+
 def read_squares(annotation: dict[str, Any]) -> dict[str, dict[str, Any]]:
     entries = annotation.get("squares")
     if entries is None:
@@ -232,6 +245,9 @@ def prepare_one(
     image_height, image_width = image.shape[:2]
     corners = validate_corners(annotation, image_width, image_height)
     squares = read_squares(annotation)
+    if "white_at_bottom" not in annotation or not isinstance(annotation["white_at_bottom"], bool):
+        raise ValueError(f"{image_id}: white_at_bottom must be explicitly true or false.")
+    white_at_bottom = annotation["white_at_bottom"]
 
     destination = np.asarray(
         [
