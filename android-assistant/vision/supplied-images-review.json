@@ -1,0 +1,252 @@
+{
+  "schema_version": 1,
+  "title": "Human-reviewed map of chess images supplied in this conversation",
+  "source": "User-provided conversation images, reviewed in upload order",
+  "image_payloads_committed_to_repository": false,
+  "model_weights_trained": false,
+  "purpose": "Preserve exactly what the supplied pictures can teach without inventing square labels or chess rules.",
+  "orthodox_piece_classes": {
+    "white": [
+      "WHITE_KING",
+      "WHITE_QUEEN",
+      "WHITE_ROOK",
+      "WHITE_BISHOP",
+      "WHITE_KNIGHT",
+      "WHITE_PAWN"
+    ],
+    "black": [
+      "BLACK_KING",
+      "BLACK_QUEEN",
+      "BLACK_ROOK",
+      "BLACK_BISHOP",
+      "BLACK_KNIGHT",
+      "BLACK_PAWN"
+    ],
+    "non_piece": [
+      "EMPTY"
+    ],
+    "reject_or_unknown": [
+      "UNKNOWN",
+      "OCCLUDED",
+      "TRANSITION"
+    ]
+  },
+  "images": [
+    {
+      "id": "upload1_image01_candy_chess",
+      "upload": 1,
+      "description": "Candy-themed chess-like game screen with a bright tiled board and custom candy-shaped characters.",
+      "category": "themed_2d",
+      "useful_for": [
+        "custom_piece_shape_reference",
+        "bright_colors",
+        "decorative_board_tiles",
+        "game_ui"
+      ],
+      "labels_assigned": "No orthodox piece identities assigned; the custom character-to-chess mapping is not unambiguous.",
+      "board_position_fen": null,
+      "training_use": "Future game-specific profile only after its rules and each character role are confirmed."
+    },
+    {
+      "id": "upload1_image02_xenos_sector",
+      "upload": 1,
+      "description": "Sci-fi tactical board with hexagonal cells, fantasy units, and a sector map.",
+      "category": "hexagonal_variant_or_tactics",
+      "useful_for": [
+        "non_square_grid_detection",
+        "perspective",
+        "special_unit_reference",
+        "ui_overlay"
+      ],
+      "labels_assigned": "No standard chess piece labels assigned.",
+      "board_position_fen": null,
+      "training_use": "Do not feed to standard Stockfish as an 8x8 chess position; needs separate rules."
+    },
+    {
+      "id": "upload1_image03_minecraft_chess",
+      "upload": 1,
+      "description": "Voxel/Minecraft-like chess mode, angled 3D view, with a chess turn indicator.",
+      "category": "voxel_3d",
+      "useful_for": [
+        "square_board_in_3d_scene",
+        "voxel_piece_silhouettes",
+        "perspective",
+        "game_hud"
+      ],
+      "labels_assigned": "Piece silhouettes are visible, but no per-square labels or complete verified FEN assigned from this rendered screenshot.",
+      "board_position_fen": null,
+      "training_use": "3D game-specific visual reference; requires a real gameplay frame and square labels."
+    },
+    {
+      "id": "upload1_image04_arcane_chess",
+      "upload": 1,
+      "description": "Vertical fantasy/arcane chess-like game with custom units, glowing square-like cells, and spell/skill controls.",
+      "category": "fantasy_3d_variant",
+      "useful_for": [
+        "custom_piece_shapes",
+        "strong_lighting",
+        "perspective",
+        "selection_and_action_ui"
+      ],
+      "labels_assigned": "No orthodox identity mapping assigned; special actions suggest that rules must be confirmed.",
+      "board_position_fen": null,
+      "training_use": "Future custom profile only; not assumed to be standard chess."
+    },
+    {
+      "id": "upload1_image05_scattered_pieces_and_empty_board",
+      "upload": 1,
+      "description": "Wooden chess pieces scattered beside a largely empty wooden chessboard.",
+      "category": "physical_chess_reference",
+      "useful_for": [
+        "piece_shapes",
+        "mixed_piece_clutter",
+        "pieces_off_board",
+        "empty_board_texture"
+      ],
+      "labels_assigned": "General traditional piece-family reference only; no square occupancy labels.",
+      "board_position_fen": null,
+      "training_use": "Useful as visual examples of clutter and pieces outside the board, not as a game position."
+    },
+    {
+      "id": "upload1_image06_standard_start_top_view",
+      "upload": 1,
+      "description": "Traditional wooden 8x8 chessboard photographed nearly from above with the pieces in the familiar starting arrangement.",
+      "category": "traditional_2d_photograph",
+      "useful_for": [
+        "8x8_grid",
+        "alternating_square_colors",
+        "starting_position",
+        "piece_placement"
+      ],
+      "labels_assigned": "Recognizable standard piece families and starting arrangement; orientation still needs to be anchored to board coordinates before pixel-level annotation.",
+      "board_position_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen_status": "Reference interpretation of the apparent standard starting setup; not machine-verified from pixel coordinates.",
+      "training_use": "Best supplied reference for a standard initial position, but not sufficient alone for robust image training."
+    },
+    {
+      "id": "upload1_image07_top_view_sparse_or_unusual_position",
+      "upload": 1,
+      "description": "Wooden 8x8 board from above with an unusual/sparse-looking piece arrangement.",
+      "category": "traditional_board_photograph",
+      "useful_for": [
+        "grid_geometry",
+        "piece_occupancy_examples",
+        "non_starting_position"
+      ],
+      "labels_assigned": "Do not assign a complete FEN; the arrangement and exact square mapping require careful annotation.",
+      "board_position_fen": null,
+      "training_use": "Board and occupancy reference only until each piece is mapped to a square."
+    },
+    {
+      "id": "upload1_image08_low_angle_midgame_board",
+      "upload": 1,
+      "description": "Wooden chessboard with several pieces, photographed from a low oblique angle.",
+      "category": "traditional_3d_photograph",
+      "useful_for": [
+        "perspective",
+        "piece_overlap",
+        "shadows",
+        "depth"
+      ],
+      "labels_assigned": "No complete square-by-square annotation; some pieces overlap and the view is strongly angled.",
+      "board_position_fen": null,
+      "training_use": "Perspective and occlusion reference, not a verified labeled position."
+    },
+    {
+      "id": "upload1_image09_isolated_traditional_pieces",
+      "upload": 1,
+      "description": "Black and white traditional Staunton pieces arranged separately against a plain light background.",
+      "category": "isolated_piece_reference",
+      "useful_for": [
+        "piece_shape_classes",
+        "black_white_color",
+        "silhouette_comparison"
+      ],
+      "labels_assigned": "Piece families are visually identifiable, including king, queen, rook, bishop, knight, and pawn where visible; no board squares.",
+      "board_position_fen": null,
+      "training_use": "Useful for class naming and shape references; isolated studio pieces are not sufficient to represent in-game appearances."
+    },
+    {
+      "id": "upload1_image10_flat_vector_start_position",
+      "upload": 1,
+      "description": "Simplified flat 2D chessboard graphic with standard-looking piece icons in starting rows.",
+      "category": "flat_2d_vector",
+      "useful_for": [
+        "2d_piece_silhouettes",
+        "8x8_grid",
+        "standard_start_layout",
+        "high_contrast"
+      ],
+      "labels_assigned": "Standard piece families are visually recognizable; per-square coordinates still require explicit board-corner mapping.",
+      "board_position_fen": null,
+      "training_use": "Useful 2D style reference; do not mix its vector appearance as if it were a photographic piece sample."
+    },
+    {
+      "id": "upload2_image01_isolated_black_white_back_ranks",
+      "upload": 2,
+      "description": "Black and white traditional pieces displayed in horizontal rows on a plain white background; pawns are not shown.",
+      "category": "isolated_piece_reference",
+      "useful_for": [
+        "back_rank_piece_order",
+        "piece_shape_classes",
+        "color_separation"
+      ],
+      "labels_assigned": "Left-to-right on each displayed row: ROOK, KNIGHT, BISHOP, QUEEN, KING, BISHOP, KNIGHT, ROOK. Top row black; lower row white.",
+      "board_position_fen": null,
+      "training_use": "Strong manual label reference for the eight non-pawn back-rank pieces; not pixel-crop training data."
+    },
+    {
+      "id": "upload2_image02_full_board_oblique",
+      "upload": 2,
+      "description": "Traditional wooden chessboard with both sides of pieces, photographed from an oblique angle.",
+      "category": "traditional_3d_photograph",
+      "useful_for": [
+        "perspective",
+        "board_boundary",
+        "piece_depth",
+        "wood_texture"
+      ],
+      "labels_assigned": "Traditional piece families are visible, but no exact square labels are assigned from this view.",
+      "board_position_fen": null,
+      "training_use": "Useful for perspective and camera-angle study; square labels need a controlled annotation."
+    },
+    {
+      "id": "upload2_image03_hand_holding_black_knight",
+      "upload": 2,
+      "description": "A hand holds a black knight over a wooden chessboard.",
+      "category": "piece_motion_occlusion",
+      "useful_for": [
+        "hand_occlusion",
+        "knight_shape",
+        "transition_frame"
+      ],
+      "labels_assigned": [
+        "BLACK_KNIGHT",
+        "OCCLUDED",
+        "TRANSITION"
+      ],
+      "board_position_fen": null,
+      "training_use": "Teach the system to regard this as a transitional/occluded frame and avoid committing a board position."
+    },
+    {
+      "id": "upload2_image04_hand_moving_black_knight_closeup",
+      "upload": 2,
+      "description": "A hand moves a black knight over a wooden chessboard with other pieces in the scene.",
+      "category": "piece_motion_occlusion",
+      "useful_for": [
+        "hand_occlusion",
+        "knight_shape",
+        "transition_frame",
+        "low_angle"
+      ],
+      "labels_assigned": [
+        "BLACK_KNIGHT",
+        "OCCLUDED",
+        "TRANSITION"
+      ],
+      "board_position_fen": null,
+      "training_use": "Second example of a hand-held moving piece; do not infer the source or destination square from this crop."
+    }
+  ],
+  "critical_note": "These records are human-reviewed image descriptions and manually supplied class labels. They are not the original image files, do not contain per-pixel training crops, and do not mean a machine-learning model was trained. The original pictures remain available in the conversation for reference, but image-based training needs the actual image bytes, clean crops or board-square annotations, and held-out evaluation samples."
+}
