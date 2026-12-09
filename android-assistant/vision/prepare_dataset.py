@@ -248,7 +248,10 @@ def prepare_one(
         flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE
     )
 
-    group_id = str(annotation.get("group_id") or image_id)
+    group_value = annotation.get("group_id")
+    if not isinstance(group_value, str) or not group_value.strip():
+        raise ValueError(f"{image_id}: group_id is required so frames from one game stay in one data split.")
+    group_id = group_value.strip()
     split = split_for_group(group_id)
     image_key = safe_name(image_id)
     saved = 0
@@ -316,8 +319,14 @@ def main() -> int:
     annotations = load_root(args.annotations)
     total_saved = 0
     failures: list[str] = []
+    seen_image_ids: set[str] = set()
 
     for index, annotation in enumerate(annotations):
+        image_id = str(annotation.get("image_id", f"record_{index}")).strip()
+        if image_id in seen_image_ids:
+            failures.append(f"{image_id}: duplicate image_id in annotations file.")
+            continue
+        seen_image_ids.add(image_id)
         try:
             total_saved += prepare_one(
                 annotation, args.annotations.parent, output_dir,
