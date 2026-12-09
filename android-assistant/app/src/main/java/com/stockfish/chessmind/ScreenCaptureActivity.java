@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.media.projection.MediaProjectionManager;
 import android.os.Bundle;
+import android.os.Build;
 import android.widget.Toast;
 
 public class ScreenCaptureActivity extends Activity {
@@ -19,7 +20,8 @@ public class ScreenCaptureActivity extends Activity {
             Intent service = new Intent(this, ScreenCaptureService.class);
             service.putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, resultCode);
             service.putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, data);
-            startService(service);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(service);
+            else startService(service);
             Toast.makeText(this, "بدأ التقاط الشاشة بعد موافقتك", Toast.LENGTH_SHORT).show();
         } else Toast.makeText(this, "لم يتم السماح بالتقاط الشاشة", Toast.LENGTH_SHORT).show();
         finish();
