@@ -42,6 +42,23 @@ public class BoardPlacementEncoderTest {
         assertNull(BoardPlacementEncoder.encode(labels));
     }
 
+    @Test public void rejectsPawnsOnPromotionRanks() {
+        String[] labels = new String[64];
+        for (int i = 0; i < 64; i++) labels[i] = "EMPTY";
+        labels[4] = "BLACK_KING";
+        labels[60] = "WHITE_KING";
+        labels[0] = "WHITE_PAWN";
+        assertNull(BoardPlacementEncoder.encode(labels));
+    }
+
+    @Test public void rejectsAdjacentKings() {
+        String[] labels = new String[64];
+        for (int i = 0; i < 64; i++) labels[i] = "EMPTY";
+        labels[27] = "BLACK_KING";
+        labels[36] = "WHITE_KING";
+        assertNull(BoardPlacementEncoder.encode(labels));
+    }
+
     @Test public void mapsPieceLabelsToFenSymbols() {
         assertEquals('N', PieceLabel.toFenSymbol("WHITE_KNIGHT"));
         assertEquals('q', PieceLabel.toFenSymbol("BLACK_QUEEN"));
