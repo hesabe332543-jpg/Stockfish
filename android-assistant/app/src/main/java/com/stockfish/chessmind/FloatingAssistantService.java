@@ -165,6 +165,7 @@ public class FloatingAssistantService extends Service {
         String calibration = BoardGeometry.isCalibrated(this)
                 ? "إحداثيات الرقعة: جاهزة" : "إحداثيات الرقعة: تحتاج معايرة";
         return accessibility + "\n" + board + "\n" + calibration
+                + "\nتمييز القطع من الصور: غير مكتمل بعد"
                 + "\nلونك: " + ("w".equals(playerSide) ? "الأبيض" : "الأسود")
                 + "  |  العقل: " + strength.arabicName;
     }
