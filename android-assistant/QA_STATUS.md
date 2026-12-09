@@ -14,12 +14,14 @@ Updated during development on branch `android-floating-chess-assistant`.
 - Reviewed the manifest, accessibility service, floating overlay, screen-capture service, board calibration, perspective mapping, FEN parser, Stockfish UCI wrapper, classifier adapter, and vision training scripts.
 - Added explicit labels for the twelve standard chess piece/color combinations plus EMPTY, UNKNOWN, OCCLUDED, and TRANSITION.
 - Added board-placement encoding, strict structural FEN checks, and a UCI move guard before screen input.
-- Added four-corner perspective calibration and canonical-square mapping for both white-at-bottom and black-at-bottom orientations; reversed corner order is rejected so a mirrored board cannot silently corrupt labels.
+- Added four-corner perspective calibration and one shared canonical-square mapping for both white-at-bottom and black-at-bottom orientations; reversed corner order is rejected so a mirrored board cannot silently corrupt labels.
+- Added a fail-closed FEN assembler that requires explicit side-to-move, castling, en-passant, and move-counter metadata instead of inventing them from a still image. It is a helper for future game-specific adapters and is not yet the source of live board state.
 - Added a screenshot patch extractor and an optional LiteRT classifier contract for 13 classes, 96×96 RGB float32 input, and 13 float32 probabilities.
 - Added a fail-closed recognition path: all 64 labels must be known; per-square confidence must be at least 0.88; top-class margin must be at least 0.12; the shared recognition gate checks board placement and material/king/pawn constraints.
 - When a classifier is installed, a fresh visual board must agree with the latest accessibility-derived FEN before automatic input can proceed. Visual results are invalidated when the FEN changes.
 - Added JUnit source tests for FEN parsing, board placement, perspective/orientation mapping, move safety, and recognition confidence.
 - Added dataset preparation, model training/evaluation with overall accuracy and per-class recall gates, a manual training workflow, and a model contract document.
+- The training workflow runs orientation tests and only exports when test accuracy is at least 90% and recall for each of the 13 classes is at least 75%.
 
 ## What is not complete
 
