@@ -28,7 +28,7 @@ def count_images(split_dir: Path) -> dict[str, int]:
     }
 
 
-def load_split(path: Path, batch_size: int, shuffle: bool):
+def load_split(path: Path, batch_size: int, shuffle: bool, augment: bool = False):
     dataset = tf.keras.utils.image_dataset_from_directory(
         path,
         labels="inferred",
@@ -39,22 +39,27 @@ def load_split(path: Path, batch_size: int, shuffle: bool):
         shuffle=shuffle,
         seed=20261209,
     )
-    return dataset.map(
+    dataset = dataset.map(
         lambda images, labels: (tf.cast(images, tf.float32) / 255.0, labels),
         num_parallel_calls=tf.data.AUTOTUNE,
-    ).prefetch(tf.data.AUTOTUNE)
+    )
+    if augment:
+        augmentation = tf.keras.Sequential([
+            tf.keras.layers.RandomFlip("horizontal"),
+            tf.keras.layers.RandomRotation(0.025),
+            tf.keras.layers.RandomZoom(0.06),
+            tf.keras.layers.RandomContrast(0.12),
+        ], name="training_only_augmentation")
+        dataset = dataset.map(
+            lambda images, labels: (augmentation(images, training=True), labels),
+            num_parallel_calls=tf.data.AUTOTUNE,
+        )
+    return dataset.prefetch(tf.data.AUTOTUNE)
 
 
 def build_model() -> tf.keras.Model:
-    augmentation = tf.keras.Sequential([
-        tf.keras.layers.RandomFlip("horizontal"),
-        tf.keras.layers.RandomRotation(0.025),
-        tf.keras.layers.RandomZoom(0.06),
-        tf.keras.layers.RandomContrast(0.12),
-    ], name="augmentation")
-
     inputs = tf.keras.Input(shape=(IMAGE_SIZE, IMAGE_SIZE, 3), name="square_rgb_0_1")
-    x = augmentation(inputs)
+    x = inputs
     x = tf.keras.layers.Conv2D(16, 3, strides=2, padding="same", activation="relu")(x)
     x = tf.keras.layers.DepthwiseConv2D(3, padding="same", activation="relu")(x)
     x = tf.keras.layers.Conv2D(24, 1, activation="relu")(x)
@@ -120,7 +125,7 @@ def main() -> int:
     )
     args.output.mkdir(parents=True, exist_ok=True)
 
-    train = load_split(args.dataset / "train", args.batch_size, True)
+    train = load_split(args.dataset / "train", args.batch_size, True, augment=True)
     validation = load_split(args.dataset / "validation", args.batch_size, False)
     test = load_split(args.dataset / "test", args.batch_size, False)
     model = build_model()
