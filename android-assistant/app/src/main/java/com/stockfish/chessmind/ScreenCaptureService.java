@@ -51,6 +51,15 @@ public class ScreenCaptureService extends Service {
         visionThread = new HandlerThread("ChessMind-Vision");
         visionThread.start();
         visionHandler = new Handler(visionThread.getLooper());
+        visionHandler.post(() -> {
+            try {
+                PieceClassifier classifier = TFLitePieceClassifier.createIfAvailable(getApplicationContext());
+                BoardVision.setPieceClassifier(classifier);
+            } catch (Exception error) {
+                BoardVision.setPieceClassifier(null);
+                BoardVision.setClassifierStatus("تعذر تحميل نموذج الرؤية: " + error.getMessage());
+            }
+        });
 
         android.util.DisplayMetrics metrics = new android.util.DisplayMetrics();
         android.view.WindowManager windowManager =
@@ -107,6 +116,7 @@ public class ScreenCaptureService extends Service {
         if (display != null) display.release();
         if (reader != null) reader.close();
         if (projection != null) projection.stop();
+        BoardVision.setPieceClassifier(null);
         BoardVision.clearVisualSnapshot();
         if (visionThread != null) {
             visionThread.quitSafely();
