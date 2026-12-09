@@ -4,39 +4,54 @@ Updated during development on branch `android-floating-chess-assistant`.
 
 ## Build policy
 
-- APK build intentionally deferred at the user's request.
-- No new GitHub Actions run was triggered during this work.
-- No APK is being claimed as available or tested.
+- APK build is intentionally deferred at the user's request.
+- No Android build or Android unit-test workflow was started in this work.
+- No APK is claimed as available, compiled, installed, or tested.
 
-## Static review completed
+## Source-level work completed
 
-- Confirmed the Android module uses Java and has a minimum SDK of 28 (Android 9).
-- Reviewed the manifest, accessibility service, floating overlay, screen-capture service, board calibration, perspective mapping, FEN parser, and Stockfish UCI wrapper.
-- Added explicit piece-label mapping and board-placement encoding.
-- Added a fail-closed recognition gate requiring all 64 squares and confidence >= 0.90.
-- Added checks against unknown/occluded squares, missing/duplicate kings, excessive material, pawns on first/eighth rank, and adjacent kings.
-- Changed accessibility handling so missing/unreadable/non-FEN window data clears the cached board position instead of retaining a potentially stale position.
-- Added JUnit tests for the recognition gate and invalid board layouts.
+- Confirmed the app module is Java and sets Android 9 / API 28 as its minimum SDK.
+- Reviewed the manifest, accessibility service, floating overlay, screen-capture service, board calibration, perspective mapping, FEN parser, Stockfish UCI wrapper, classifier adapter, and vision training scripts.
+- Added explicit labels for the twelve standard chess piece/color combinations plus EMPTY, UNKNOWN, OCCLUDED, and TRANSITION.
+- Added board-placement encoding, strict structural FEN checks, and a UCI move guard before screen input.
+- Added four-corner perspective calibration and square mapping for both white-at-bottom and black-at-bottom orientations.
+- Added a screenshot patch extractor and an optional LiteRT classifier contract for 13 classes, 96×96 RGB float32 input, and 13 float32 probabilities.
+- Added a fail-closed recognition path: all 64 labels must be known; per-square confidence must be at least 0.88; top-class margin must be at least 0.12; board placement must pass material/king/pawn checks.
+- When a classifier is installed, a fresh visual board must agree with the latest accessibility-derived FEN before automatic input can proceed. Visual results are invalidated when the FEN changes.
+- Added JUnit source tests for FEN parsing, board placement, perspective/orientation mapping, move safety, and recognition confidence.
+- Added dataset preparation, model training/evaluation, a manual training workflow, and a model contract document.
 
-## Important limitations
+## What is not complete
 
-- The supplied photographs are reference examples, not a labeled screenshot dataset.
-- No image classifier has been trained or included.
-- Screenshot sampling currently extracts simple appearance features only.
-- The vision output is not connected to Stockfish or automatic touch execution.
-- Automatic play currently depends on a complete, fresh FEN exposed by the game's accessibility tree.
-- Android runtime behavior, real game compatibility, screen-coordinate accuracy, Stockfish execution, and memory use have not been tested on a physical Android 9 phone.
+- The supplied photographs are reference examples, not a pixel-labeled gameplay dataset. The starting-board references have hand-assigned square labels, but no source image crops are available in the repository and there are not enough varied samples per class to train a useful general model.
+- No `piece-classifier.tflite` file has been trained or added to app assets.
+- The Android classifier adapter is optional and reports that the model is not installed until a valid model asset exists.
+- The first classifier target is standard square-grid chess. Custom candy/fantasy units require game-specific mapping and data; hexagonal boards or non-standard rules require a separate rules engine.
+- Automatic board detection is not implemented; the board corners are still manually calibrated.
+- A perspective warp is not enough to guarantee reliable piece shapes in steep 3D views. Those views need real game screenshots and separate evaluation.
+- Until a trained visual classifier is supplied, gameplay position input still depends on a complete, fresh FEN exposed by the game's Accessibility tree.
+- Android runtime behavior, real game compatibility, coordinate accuracy, Stockfish execution, inference speed, and memory use have not been tested on the target Android 9 phone.
+
+## Static checks versus executable checks
+
+- Some files were inspected and checked for obvious source-structure consistency.
+- These checks are not a Java compilation and do not prove Android API compatibility.
+- JUnit tests have been added but have not been executed.
+- Training scripts and the model workflow have not been run.
+- No new GitHub Actions build run has been triggered.
 
 ## Historical CI information
 
-An earlier Actions run failed at Java compilation because `ScreenCaptureService` was missing from that older commit. The service file is present in the current development branch, and the workflow was subsequently changed to a manual trigger. This does not prove that the current branch builds successfully; a new build and test run is still required later, when the user authorizes it.
+An earlier Actions run failed at Java compilation because `ScreenCaptureService` was missing from that older commit. The service file is present in the current development branch, and the Android build workflow is manual-only. This does not prove that the current branch compiles successfully.
 
 ## Release gate
 
 Do not generate or distribute an APK until:
-1. The Java unit tests pass.
-2. The engine and NNUE assets are generated and verified for supported ARM ABIs.
-3. The APK compiles and contains both the engine binary and matching NNUE file.
-4. The app is installed and exercised on Android 9.
-5. Vision is validated on actual screenshots, with false detections and occlusion cases rejected.
-6. Touch coordinates and move confirmation are verified in supported games.
+1. Source review is completed and any obvious defects are corrected.
+2. Java unit tests pass.
+3. The model is trained on enough real, accurately labeled gameplay screenshots and passes a held-out test set.
+4. The engine and matching NNUE assets are built and verified for supported ARM ABIs.
+5. The Android APK compiles with both the engine assets and reviewed model.
+6. The app is installed and exercised on Android 9 with memory, CPU, capture, permissions, and battery behavior checked.
+7. Vision is tested on supported real games, including occlusion and perspective cases, with uncertain detections rejected.
+8. Touch coordinates, promotion/undo/side-to-move behavior, and post-move confirmation are verified in supported games.
