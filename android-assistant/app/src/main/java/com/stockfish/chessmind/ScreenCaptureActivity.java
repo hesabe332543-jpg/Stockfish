@@ -22,7 +22,7 @@ public class ScreenCaptureActivity extends Activity {
             service.putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, data);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(service);
             else startService(service);
-            Toast.makeText(this, "بدأ التقاط الشاشة بعد موافقتك", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "تم السماح بالتقاط الشاشة؛ تمييز القطع من الصور لم يكتمل بعد", Toast.LENGTH_SHORT).show();
         } else Toast.makeText(this, "لم يتم السماح بالتقاط الشاشة", Toast.LENGTH_SHORT).show();
         finish();
     }
