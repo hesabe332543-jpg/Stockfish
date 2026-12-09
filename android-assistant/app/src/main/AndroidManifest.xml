@@ -21,6 +21,10 @@
         <activity
             android:name=".ScreenCaptureActivity"
             android:exported="false" />
+        <activity
+            android:name=".BoardCalibrationActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <service
             android:name=".FloatingAssistantService"
