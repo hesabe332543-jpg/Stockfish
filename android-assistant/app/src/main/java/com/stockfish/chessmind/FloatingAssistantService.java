@@ -31,6 +31,7 @@ public class FloatingAssistantService extends Service {
     private StockfishEngine engine;
     private StockfishEngine.Strength strength = StockfishEngine.Strength.MEDIUM;
     private volatile String playerSide = "w";
+    private volatile boolean dragMoves;
     private volatile boolean autoPlay;
     private volatile boolean analysisRunning;
     private Thread playThread;
@@ -126,6 +127,8 @@ public class FloatingAssistantService extends Service {
                 addButton(panel, "قوة العقل: خفيف", () -> setStrength(StockfishEngine.Strength.LIGHT));
                 addButton(panel, "قوة العقل: متوسط", () -> setStrength(StockfishEngine.Strength.MEDIUM));
                 addButton(panel, "قوة العقل: قوي", () -> setStrength(StockfishEngine.Strength.STRONG));
+                addButton(panel, dragMoves ? "طريقة الحركة: سحب" : "طريقة الحركة: ضغطتان",
+                        this::toggleMoveMethod);
                 addButton(panel, "معايرة حدود الرقعة", this::calibrateBoard);
                 addButton(panel, "العب بدلاً مني", this::startAutomaticPlay);
                 addButton(panel, "إيقاف التفكير واللعب", this::stopThinkingAndCapture);
@@ -249,6 +252,12 @@ public class FloatingAssistantService extends Service {
     private void setPlayerSide(String side) {
         playerSide = side;
         showStatus("تم اختيار اللعب باللون " + ("w".equals(side) ? "الأبيض" : "الأسود"));
+        if (expanded) render();
+    }
+
+    private void toggleMoveMethod() {
+        dragMoves = !dragMoves;
+        showStatus("طريقة التنفيذ: " + (dragMoves ? "سحب القطعة" : "الضغط على المربعين"));
         if (expanded) render();
     }
 
@@ -383,15 +392,23 @@ public class FloatingAssistantService extends Service {
                     showStatus("معايرة الرقعة غير صالحة لهذه الشاشة.");
                     break;
                 }
-                if (!ChessAccessibilityService.tapAndWait(from[0], from[1], 3000)) {
-                    showStatus("تعذر الضغط على مربع البداية. تحقق من إمكانية الوصول.");
-                    break;
-                }
-                Thread.sleep(180);
-                if (!autoPlay) break;
-                if (!ChessAccessibilityService.tapAndWait(to[0], to[1], 3000)) {
-                    showStatus("تعذر الضغط على مربع الوصول. أوقفت اللعب.");
-                    break;
+                if (dragMoves) {
+                    if (!ChessAccessibilityService.dragAndWait(
+                            from[0], from[1], to[0], to[1], 450, 4000)) {
+                        showStatus("تعذر سحب القطعة. تحقق من إمكانية الوصول أو جرّب طريقة الضغطتين.");
+                        break;
+                    }
+                } else {
+                    if (!ChessAccessibilityService.tapAndWait(from[0], from[1], 3000)) {
+                        showStatus("تعذر الضغط على مربع البداية. تحقق من إمكانية الوصول.");
+                        break;
+                    }
+                    Thread.sleep(180);
+                    if (!autoPlay) break;
+                    if (!ChessAccessibilityService.tapAndWait(to[0], to[1], 3000)) {
+                        showStatus("تعذر الضغط على مربع الوصول. أوقفت اللعب.");
+                        break;
+                    }
                 }
 
                 showStatus("نفذت النقلة " + move + ". أنتظر تحديث اللعبة...");
