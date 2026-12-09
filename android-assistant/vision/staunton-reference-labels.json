@@ -168,5 +168,671 @@
       "use": "recognize a piece being moved; do not commit a move from this frame"
     }
   ],
-  "training_note": "These labels are manually assigned visual reference metadata. They are not pixel crops, not a trained neural model, and not evidence of classifier accuracy."
+  "training_note": "These are manual reference labels only. The original image pixels/crops are not stored here; no training or model accuracy claim is made.",
+  "complete_board_reference_positions": [
+    {
+      "image_id": "user_wooden_standard_start_top_down",
+      "view": "top_down_photograph",
+      "board_orientation": "white_at_bottom",
+      "board_type": "standard_8x8",
+      "square_labels": [
+        {
+          "square": "a8",
+          "label": "BLACK_ROOK",
+          "confidence": 1
+        },
+        {
+          "square": "b8",
+          "label": "BLACK_KNIGHT",
+          "confidence": 1
+        },
+        {
+          "square": "c8",
+          "label": "BLACK_BISHOP",
+          "confidence": 1
+        },
+        {
+          "square": "d8",
+          "label": "BLACK_QUEEN",
+          "confidence": 1
+        },
+        {
+          "square": "e8",
+          "label": "BLACK_KING",
+          "confidence": 1
+        },
+        {
+          "square": "f8",
+          "label": "BLACK_BISHOP",
+          "confidence": 1
+        },
+        {
+          "square": "g8",
+          "label": "BLACK_KNIGHT",
+          "confidence": 1
+        },
+        {
+          "square": "h8",
+          "label": "BLACK_ROOK",
+          "confidence": 1
+        },
+        {
+          "square": "a7",
+          "label": "BLACK_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "b7",
+          "label": "BLACK_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "c7",
+          "label": "BLACK_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "d7",
+          "label": "BLACK_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "e7",
+          "label": "BLACK_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "f7",
+          "label": "BLACK_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "g7",
+          "label": "BLACK_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "h7",
+          "label": "BLACK_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "a6",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "b6",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "c6",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "d6",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "e6",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "f6",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "g6",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "h6",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "a5",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "b5",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "c5",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "d5",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "e5",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "f5",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "g5",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "h5",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "a4",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "b4",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "c4",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "d4",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "e4",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "f4",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "g4",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "h4",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "a3",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "b3",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "c3",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "d3",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "e3",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "f3",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "g3",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "h3",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "a2",
+          "label": "WHITE_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "b2",
+          "label": "WHITE_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "c2",
+          "label": "WHITE_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "d2",
+          "label": "WHITE_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "e2",
+          "label": "WHITE_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "f2",
+          "label": "WHITE_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "g2",
+          "label": "WHITE_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "h2",
+          "label": "WHITE_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "a1",
+          "label": "WHITE_ROOK",
+          "confidence": 1
+        },
+        {
+          "square": "b1",
+          "label": "WHITE_KNIGHT",
+          "confidence": 1
+        },
+        {
+          "square": "c1",
+          "label": "WHITE_BISHOP",
+          "confidence": 1
+        },
+        {
+          "square": "d1",
+          "label": "WHITE_QUEEN",
+          "confidence": 1
+        },
+        {
+          "square": "e1",
+          "label": "WHITE_KING",
+          "confidence": 1
+        },
+        {
+          "square": "f1",
+          "label": "WHITE_BISHOP",
+          "confidence": 1
+        },
+        {
+          "square": "g1",
+          "label": "WHITE_KNIGHT",
+          "confidence": 1
+        },
+        {
+          "square": "h1",
+          "label": "WHITE_ROOK",
+          "confidence": 1
+        }
+      ],
+      "board_placement_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "full_fen": null,
+      "note": "Manual labels from the visible starting arrangement. Turn, en-passant, halfmove and fullmove metadata are not directly visible, so a complete FEN is intentionally omitted.",
+      "usable_as_pixel_training_data": false
+    },
+    {
+      "image_id": "user_flat_vector_standard_start",
+      "view": "flat_2d_illustration",
+      "board_orientation": "white_at_bottom",
+      "board_type": "standard_8x8",
+      "square_labels": [
+        {
+          "square": "a8",
+          "label": "BLACK_ROOK",
+          "confidence": 1
+        },
+        {
+          "square": "b8",
+          "label": "BLACK_KNIGHT",
+          "confidence": 1
+        },
+        {
+          "square": "c8",
+          "label": "BLACK_BISHOP",
+          "confidence": 1
+        },
+        {
+          "square": "d8",
+          "label": "BLACK_QUEEN",
+          "confidence": 1
+        },
+        {
+          "square": "e8",
+          "label": "BLACK_KING",
+          "confidence": 1
+        },
+        {
+          "square": "f8",
+          "label": "BLACK_BISHOP",
+          "confidence": 1
+        },
+        {
+          "square": "g8",
+          "label": "BLACK_KNIGHT",
+          "confidence": 1
+        },
+        {
+          "square": "h8",
+          "label": "BLACK_ROOK",
+          "confidence": 1
+        },
+        {
+          "square": "a7",
+          "label": "BLACK_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "b7",
+          "label": "BLACK_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "c7",
+          "label": "BLACK_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "d7",
+          "label": "BLACK_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "e7",
+          "label": "BLACK_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "f7",
+          "label": "BLACK_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "g7",
+          "label": "BLACK_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "h7",
+          "label": "BLACK_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "a6",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "b6",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "c6",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "d6",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "e6",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "f6",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "g6",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "h6",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "a5",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "b5",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "c5",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "d5",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "e5",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "f5",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "g5",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "h5",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "a4",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "b4",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "c4",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "d4",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "e4",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "f4",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "g4",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "h4",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "a3",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "b3",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "c3",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "d3",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "e3",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "f3",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "g3",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "h3",
+          "label": "EMPTY",
+          "confidence": 1
+        },
+        {
+          "square": "a2",
+          "label": "WHITE_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "b2",
+          "label": "WHITE_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "c2",
+          "label": "WHITE_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "d2",
+          "label": "WHITE_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "e2",
+          "label": "WHITE_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "f2",
+          "label": "WHITE_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "g2",
+          "label": "WHITE_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "h2",
+          "label": "WHITE_PAWN",
+          "confidence": 1
+        },
+        {
+          "square": "a1",
+          "label": "WHITE_ROOK",
+          "confidence": 1
+        },
+        {
+          "square": "b1",
+          "label": "WHITE_KNIGHT",
+          "confidence": 1
+        },
+        {
+          "square": "c1",
+          "label": "WHITE_BISHOP",
+          "confidence": 1
+        },
+        {
+          "square": "d1",
+          "label": "WHITE_QUEEN",
+          "confidence": 1
+        },
+        {
+          "square": "e1",
+          "label": "WHITE_KING",
+          "confidence": 1
+        },
+        {
+          "square": "f1",
+          "label": "WHITE_BISHOP",
+          "confidence": 1
+        },
+        {
+          "square": "g1",
+          "label": "WHITE_KNIGHT",
+          "confidence": 1
+        },
+        {
+          "square": "h1",
+          "label": "WHITE_ROOK",
+          "confidence": 1
+        }
+      ],
+      "board_placement_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR",
+      "full_fen": null,
+      "note": "Manual labels from the illustrated starting arrangement. Piece class mapping is clear, but this is an illustration rather than a captured gameplay frame.",
+      "usable_as_pixel_training_data": false
+    }
+  ]
 }
