@@ -31,7 +31,10 @@ public final class BoardPerspective {
             double first = crossAt(p, 0);
             if (first * cross <= 0) return false;
         }
-        return Math.abs(area) >= 160.0 * 160.0 * 0.5;
+        // Image coordinates have y increasing downward. TL -> TR -> BR -> BL
+        // therefore has positive signed area. Reject reversed corner order:
+        // it would mirror the board and corrupt every square label.
+        return area >= 160.0 * 160.0 * 0.5;
     }
 
     private static double crossAt(float[] p, int i) {
