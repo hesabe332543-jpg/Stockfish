@@ -167,7 +167,10 @@ public class FloatingAssistantService extends Service {
                 ? "وضعية الرقعة: مقروءة" : "وضعية الرقعة: غير معروفة";
         String calibration = BoardGeometry.isCalibrated(this)
                 ? "إحداثيات الرقعة: جاهزة" : "إحداثيات الرقعة: تحتاج معايرة";
+        String engineState = engine != null && engine.isRunning()
+                ? "عقل Stockfish: يعمل" : "عقل Stockfish: لم يبدأ";
         return accessibility + "\n" + board + "\n" + calibration
+                + "\n" + engineState
                 + "\nتمييز القطع من الصور: غير مكتمل بعد"
                 + "\nطريقة الحركة: " + (dragMoves ? "سحب" : "ضغطتان")
                 + "\nلونك: " + ("w".equals(playerSide) ? "الأبيض" : "الأسود")
