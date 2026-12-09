@@ -129,7 +129,8 @@ public class FloatingAssistantService extends Service {
                 addButton(panel, "قوة العقل: قوي", () -> setStrength(StockfishEngine.Strength.STRONG));
                 addButton(panel, dragMoves ? "طريقة الحركة: سحب" : "طريقة الحركة: ضغطتان",
                         this::toggleMoveMethod);
-                addButton(panel, "معايرة حدود الرقعة", this::calibrateBoard);
+                addButton(panel, "معايرة زوايا الرقعة الأربع", this::calibrateBoard);
+                addButton(panel, "فحص إطار الرؤية", this::inspectVisionFrame);
                 addButton(panel, "العب بدلاً مني", this::startAutomaticPlay);
                 addButton(panel, "إيقاف التفكير واللعب", this::stopThinkingAndCapture);
                 addButton(panel, "السماح بالتقاط شاشة اللعبة", this::requestScreenCapture);
@@ -169,9 +170,12 @@ public class FloatingAssistantService extends Service {
                 ? "إحداثيات الرقعة: جاهزة" : "إحداثيات الرقعة: تحتاج معايرة";
         String engineState = engine != null && engine.isRunning()
                 ? "عقل Stockfish: يعمل" : "عقل Stockfish: لم يبدأ";
+        BoardFrameAnalyzer.Snapshot visual = BoardVision.getVisualSnapshot();
+        String vision = visual == null
+                ? "عينات الصورة: بانتظار المعايرة/الإطار"
+                : "عينات الصورة: " + visual.getSquareCount() + "/64 — تصنيف القطع غير متاح بعد";
         return accessibility + "\n" + board + "\n" + calibration
-                + "\n" + engineState
-                + "\nتمييز القطع من الصور: غير مكتمل بعد"
+                + "\n" + engineState + "\n" + vision
                 + "\nطريقة الحركة: " + (dragMoves ? "سحب" : "ضغطتان")
                 + "\nلونك: " + ("w".equals(playerSide) ? "الأبيض" : "الأسود")
                 + "  |  العقل: " + strength.arabicName;
