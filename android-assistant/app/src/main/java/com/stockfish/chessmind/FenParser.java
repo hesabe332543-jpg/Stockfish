@@ -14,11 +14,12 @@ public final class FenParser {
     public static String extractVerifiedFen(CharSequence source) {
         if (source == null) return null;
         Matcher matcher = FEN_PATTERN.matcher(source);
+        String latestValidFen = null;
         while (matcher.find()) {
             String candidate = matcher.group();
-            if (isValid(candidate)) return candidate;
+            if (isValid(candidate)) latestValidFen = candidate;
         }
-        return null;
+        return latestValidFen;
     }
 
     public static boolean isValid(String fen) {
