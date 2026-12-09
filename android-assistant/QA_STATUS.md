@@ -19,6 +19,7 @@ Updated during development on branch `android-floating-chess-assistant`.
 - Added a screenshot patch extractor and an optional LiteRT classifier contract for 13 classes, 96×96 RGB float32 input, and 13 float32 probabilities.
 - Added a fail-closed recognition path: all 64 labels must be known; per-square confidence must be at least 0.88; top-class margin must be at least 0.12; the shared recognition gate checks board placement and material/king/pawn constraints.
 - When a classifier is installed, a fresh visual board must agree with the latest accessibility-derived FEN before automatic input can proceed. Visual results are invalidated when the FEN changes.
+- Before screen input, the automatic player computes the expected result of Stockfish's move with `FenMoveApplier`; after the game reports a changed FEN, it verifies board placement, side to move, and castling rights against that expected result. Any mismatch stops further play. The comparison deliberately tolerates different en-passant/counter reporting by some game interfaces.
 - Added JUnit source tests for FEN parsing, board placement, perspective/orientation mapping, move safety, and recognition confidence.
 - Added dataset preparation, model training/evaluation with overall accuracy and per-class recall gates, a manual training workflow, and a model contract document.
 - The training workflow runs orientation tests and only exports when test accuracy is at least 90% and recall for each of the 13 classes is at least 75%.
@@ -38,7 +39,7 @@ Updated during development on branch `android-floating-chess-assistant`.
 
 - Some files were inspected and checked for obvious source-structure consistency.
 - These checks are not a Java compilation and do not prove Android API compatibility.
-- JUnit tests have been added but have not been executed.
+- JUnit tests, including normal moves, castling, en-passant, promotion, and expected-position comparison, have been added but have not been executed.
 - Training scripts and the model workflow have not been run.
 - No new GitHub Actions build run has been triggered.
 
