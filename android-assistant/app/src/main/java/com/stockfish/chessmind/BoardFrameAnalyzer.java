@@ -23,11 +23,14 @@ public final class BoardFrameAnalyzer {
 
         float scaleX = frame.getWidth() / (float) screenWidth;
         float scaleY = frame.getHeight() / (float) screenHeight;
+        float[] corners = BoardGeometry.getCalibrationCorners(context);
+        if (corners == null) return null;
         SquareFeature[] features = new SquareFeature[64];
         int index = 0;
         for (int row = 0; row < 8; row++) {
             for (int column = 0; column < 8; column++) {
-                float[] screenPoint = BoardGeometry.getGridCenter(context, column, row);
+                float[] screenPoint = BoardPerspective.map(
+                        corners, (column + 0.5f) / 8f, (row + 0.5f) / 8f);
                 if (screenPoint == null) return null;
                 int cx = clamp(Math.round(screenPoint[0] * scaleX), 0, frame.getWidth() - 1);
                 int cy = clamp(Math.round(screenPoint[1] * scaleY), 0, frame.getHeight() - 1);
@@ -38,7 +41,7 @@ public final class BoardFrameAnalyzer {
     }
 
     private static SquareFeature sampleSquare(Bitmap bitmap, int column, int row, int cx, int cy) {
-        int radius = Math.max(2, Math.min(bitmap.getWidth(), bitmap.getHeight()) / 420);
+        int radius = Math.max(2, Math.min(bitmap.getWidth(), bitmap.getHeight()) / 160);
         int step = Math.max(1, radius / 3);
         double sumLuma = 0, sumLuma2 = 0, sumSaturation = 0;
         int edgeCount = 0, count = 0;
