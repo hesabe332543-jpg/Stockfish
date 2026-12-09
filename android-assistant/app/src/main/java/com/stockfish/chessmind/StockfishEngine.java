@@ -61,7 +61,8 @@ public final class StockfishEngine implements AutoCloseable {
     private volatile boolean limitStrengthOptionAvailable;
     private volatile boolean eloOptionAvailable;
 
-    public synchronized void start(Context context) throws IOException {
+    public void start(Context context) throws IOException {
+        synchronized (searchLock) {
         if (isRunning()) return;
 
         selectedAbi = findPackagedAbi(context.getAssets());
@@ -105,6 +106,7 @@ public final class StockfishEngine implements AutoCloseable {
             stopProcess();
             if (error instanceof IOException) throw (IOException) error;
             throw new IOException("تعذر تهيئة محرك Stockfish: " + error.getMessage(), error);
+        }
         }
     }
 
