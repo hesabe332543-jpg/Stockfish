@@ -129,7 +129,7 @@ public class FloatingAssistantService extends Service {
                 addButton(panel, "معايرة حدود الرقعة", this::calibrateBoard);
                 addButton(panel, "العب بدلاً مني", this::startAutomaticPlay);
                 addButton(panel, "إيقاف التفكير واللعب", this::stopThinkingAndCapture);
-                addButton(panel, "السماح بقراءة شاشة اللعبة", this::requestScreenCapture);
+                addButton(panel, "السماح بالتقاط شاشة اللعبة", this::requestScreenCapture);
                 addButton(panel, "إعدادات إمكانية الوصول", () ->
                         startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
@@ -446,6 +446,8 @@ public class FloatingAssistantService extends Service {
     @Override public void onDestroy() {
         autoPlay = false;
         if (playThread != null) playThread.interrupt();
+        stopService(new Intent(this, ScreenCaptureService.class));
+        BoardVision.clearPosition();
         if (engine != null) engine.close();
         if (currentView != null) {
             try { windowManager.removeView(currentView); } catch (Exception ignored) { }
