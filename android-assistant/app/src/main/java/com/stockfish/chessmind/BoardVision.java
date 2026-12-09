@@ -60,25 +60,31 @@ public final class BoardVision {
         }
 
         PieceClassifier.Prediction[] predictions = new PieceClassifier.Prediction[64];
-        int index = 0;
+        boolean whiteAtBottom = BoardGeometry.isWhiteAtBottom(context);
         try {
-            for (int row = 0; row < 8; row++) {
-                for (int column = 0; column < 8; column++) {
-                    Bitmap patch = BoardFrameAnalyzer.extractSquarePatch(
-                            context, frame, column, row, CLASSIFIER_PATCH_SIZE);
-                    if (patch == null) {
-                        recognizedBoard = null;
-                        return;
-                    }
-                    try {
-                        predictions[index++] = classifier.classify(patch);
-                    } finally {
-                        if (!patch.isRecycled()) patch.recycle();
-                    }
-                    if (classifier != pieceClassifier) {
-                        recognizedBoard = null;
-                        return;
-                    }
+            // Prediction array order is canonical FEN order: a8, b8, ... h1.
+            // Convert each canonical square to the screen cell selected by calibration.
+            for (int index = 0; index < 64; index++) {
+                String square = "" + (char) ('a' + (index % 8)) + (8 - index / 8);
+                int[] visualCell = BoardPerspective.visualCellForSquare(square, whiteAtBottom);
+                if (visualCell == null) {
+                    recognizedBoard = null;
+                    return;
+                }
+                Bitmap patch = BoardFrameAnalyzer.extractSquarePatch(
+                        context, frame, visualCell[0], visualCell[1], CLASSIFIER_PATCH_SIZE);
+                if (patch == null) {
+                    recognizedBoard = null;
+                    return;
+                }
+                try {
+                    predictions[index] = classifier.classify(patch);
+                } finally {
+                    if (!patch.isRecycled()) patch.recycle();
+                }
+                if (classifier != pieceClassifier) {
+                    recognizedBoard = null;
+                    return;
                 }
             }
             recognizedBoard = RecognizedBoard.fromPredictions(predictions);
