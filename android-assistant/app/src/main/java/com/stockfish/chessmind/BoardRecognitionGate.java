@@ -6,7 +6,7 @@ package com.stockfish.chessmind;
  * This class does not itself recognize pixels or create a complete FEN.
  */
 public final class BoardRecognitionGate {
-    public static final float MIN_CONFIDENCE = 0.90f;
+    public static final float MIN_CONFIDENCE = 0.88f;
 
     private BoardRecognitionGate() {}
 
