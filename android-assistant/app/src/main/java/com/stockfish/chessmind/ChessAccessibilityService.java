@@ -12,7 +12,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** User-enabled input service for reading accessibility labels and tapping game squares. */
+/** User-enabled input service for reading accessibility labels and tapping/dragging game pieces. */
 public class ChessAccessibilityService extends AccessibilityService {
     private static volatile ChessAccessibilityService activeService;
     private long lastTreeScanAt;
@@ -72,16 +72,32 @@ public class ChessAccessibilityService extends AccessibilityService {
 
     @Override public void onInterrupt() { }
 
-    /** Performs a tap on Android's main thread and waits for its completion callback. */
     public static boolean tapAndWait(float x, float y, long timeoutMs) {
-        ChessAccessibilityService service = activeService;
-        if (service == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false;
-
         Path path = new Path();
         path.moveTo(x, y);
         GestureDescription gesture = new GestureDescription.Builder()
                 .addStroke(new GestureDescription.StrokeDescription(path, 0, 100))
                 .build();
+        return dispatchAndWait(gesture, timeoutMs);
+    }
+
+    /** Drag one chess piece from its square center to the destination square center. */
+    public static boolean dragAndWait(float fromX, float fromY, float toX, float toY,
+                                      long durationMs, long timeoutMs) {
+        Path path = new Path();
+        path.moveTo(fromX, fromY);
+        path.lineTo(toX, toY);
+        GestureDescription gesture = new GestureDescription.Builder()
+                .addStroke(new GestureDescription.StrokeDescription(
+                        path, 0, Math.max(180, durationMs)))
+                .build();
+        return dispatchAndWait(gesture, timeoutMs);
+    }
+
+    private static boolean dispatchAndWait(GestureDescription gesture, long timeoutMs) {
+        ChessAccessibilityService service = activeService;
+        if (service == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false;
+
         CountDownLatch latch = new CountDownLatch(1);
         AtomicBoolean completed = new AtomicBoolean(false);
         Handler main = new Handler(Looper.getMainLooper());
