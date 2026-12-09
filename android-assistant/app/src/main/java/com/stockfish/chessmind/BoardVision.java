@@ -24,6 +24,7 @@ public final class BoardVision {
     private static volatile BoardFrameAnalyzer.Snapshot visualSnapshot;
     private static volatile RecognizedBoard recognizedBoard;
     private static volatile PieceClassifier pieceClassifier;
+    private static volatile String classifierStatus = "لم يتم تحميل نموذج تمييز القطع.";
 
     private BoardVision() {}
 
@@ -89,6 +90,9 @@ public final class BoardVision {
         pieceClassifier = classifier;
         recognizedBoard = null;
         lastClassificationAt = 0;
+        classifierStatus = classifier == null
+                ? "نموذج تمييز القطع غير مثبت."
+                : "نموذج تمييز القطع جاهز: " + classifier.getModelVersion();
         if (previous != null && previous != classifier) {
             try { previous.close(); } catch (Exception ignored) { }
         }
@@ -96,6 +100,14 @@ public final class BoardVision {
 
     public static boolean isClassifierAvailable() {
         return pieceClassifier != null;
+    }
+
+    public static void setClassifierStatus(String status) {
+        classifierStatus = status == null ? "حالة نموذج الرؤية غير معروفة." : status;
+    }
+
+    public static String getClassifierStatus() {
+        return classifierStatus;
     }
 
     public static RecognizedBoard getRecognizedBoard() {
