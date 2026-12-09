@@ -37,13 +37,19 @@ public class ChessAccessibilityService extends AccessibilityService {
         AccessibilityNodeInfo root = null;
         try {
             root = getRootInActiveWindow();
-            if (root == null) return;
+            if (root == null) {
+                BoardVision.clearPosition();
+                return;
+            }
             StringBuilder accessibleText = new StringBuilder(2048);
             int[] visited = new int[] {0};
             collectText(root, accessibleText, visited);
-            if (accessibleText.length() > 0) BoardVision.onAccessibilityText(accessibleText);
+            // An empty/non-FEN tree must invalidate the previous position immediately.
+            // Otherwise a board from a previous screen could remain actionable briefly.
+            BoardVision.onAccessibilityText(accessibleText);
         } catch (Exception ignored) {
-            // Games can change their accessibility tree while an event is read.
+            // A transient or unreadable tree is not evidence of a current chess position.
+            BoardVision.clearPosition();
         } finally {
             if (root != null) root.recycle();
         }
