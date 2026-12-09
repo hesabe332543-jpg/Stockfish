@@ -1,0 +1,363 @@
+{
+  "schema_version": 1,
+  "images": [
+    {
+      "image_id": "replace-with-unique-screenshot-id",
+      "group_id": "replace-with-game-session-id",
+      "image": "screenshots/replace-with-screenshot.png",
+      "board_type": "standard_8x8",
+      "camera_view": "top_down",
+      "frame_state": "stable",
+      "board_corners": {
+        "order": [
+          "top_left",
+          "top_right",
+          "bottom_right",
+          "bottom_left"
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "white_at_bottom": true,
+      "squares": [
+        {
+          "square": "a8",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "b8",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "c8",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "d8",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "e8",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "f8",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "g8",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "h8",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "a7",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "b7",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "c7",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "d7",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "e7",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "f7",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "g7",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "h7",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "a6",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "b6",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "c6",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "d6",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "e6",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "f6",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "g6",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "h6",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "a5",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "b5",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "c5",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "d5",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "e5",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "f5",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "g5",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "h5",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "a4",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "b4",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "c4",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "d4",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "e4",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "f4",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "g4",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "h4",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "a3",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "b3",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "c3",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "d3",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "e3",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "f3",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "g3",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "h3",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "a2",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "b2",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "c2",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "d2",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "e2",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "f2",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "g2",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "h2",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "a1",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "b1",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "c1",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "d1",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "e1",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "f1",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "g1",
+          "label": "UNKNOWN",
+          "confidence": 0
+        },
+        {
+          "square": "h1",
+          "label": "UNKNOWN",
+          "confidence": 0
+        }
+      ],
+      "notes": "Replace each UNKNOWN with a verified piece label or EMPTY. Set confidence only after manual review."
+    }
+  ]
+}
