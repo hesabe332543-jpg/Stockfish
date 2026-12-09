@@ -52,7 +52,8 @@ jobs:
             --minimum-train-per-class 40 \
             --minimum-validation-per-class 8 \
             --minimum-test-per-class 8 \
-            --minimum-test-accuracy 0.90
+            --minimum-test-accuracy 0.90 \
+            --minimum-test-class-recall 0.75
 
       - name: Verify exported model contract
         run: |
@@ -71,6 +72,8 @@ jobs:
           assert len(classes["classes"]) == 13
           assert classes["image_size"] == 96
           assert metrics["accepted"] and metrics["test_accuracy"] >= 0.90
+          assert metrics["worst_class_recall"] >= 0.75
+          assert all(value >= 0.75 for value in metrics["per_class_recall"].values())
           interpreter = tf.lite.Interpreter(model_path=str(model_path), num_threads=1)
           interpreter.allocate_tensors()
           assert interpreter.get_input_details()[0]["shape"].tolist() == [1, 96, 96, 3]
