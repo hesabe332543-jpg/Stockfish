@@ -50,6 +50,8 @@ public final class BoardVision {
                 return;
             }
         }
+        // A new accessibility tree without a complete FEN invalidates an older position.
+        clearPosition();
     }
 
     /** Returns a recent FEN only; stale positions are never used for automation. */
