@@ -13,7 +13,6 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
-import java.util.Set;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -259,9 +258,8 @@ public final class StockfishEngine implements AutoCloseable {
     public String bestMove(String fen) throws IOException {
         synchronized (searchLock) {
         if (!isRunning()) throw new IOException("ابدأ محرك Stockfish أولاً.");
-        if (fen == null || fen.trim().isEmpty()) throw new IOException("وضعية الشطرنج غير معروفة.");
-        if (fen.indexOf('\n') >= 0 || fen.indexOf('\r') >= 0) {
-            throw new IOException("صيغة وضعية الشطرنج غير صالحة.");
+        if (!FenParser.isValid(fen)) {
+            throw new IOException("صيغة وضعية الشطرنج غير صالحة أو غير مكتملة.");
         }
 
         // Clear output from any previous command before starting the next search.
