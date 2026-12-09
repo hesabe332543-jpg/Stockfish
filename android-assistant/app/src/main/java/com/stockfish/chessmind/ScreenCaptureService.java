@@ -1,160 +1,119 @@
 package com.stockfish.chessmind;
 
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.Service;
+import android.app.*;
 import android.content.Intent;
-import android.graphics.PixelFormat;
-import android.hardware.display.DisplayManager;
-import android.hardware.display.VirtualDisplay;
-import android.media.Image;
-import android.media.ImageReader;
-import android.media.projection.MediaProjection;
-import android.media.projection.MediaProjectionManager;
-import android.os.Build;
-import android.os.Handler;
-import android.os.HandlerThread;
-import android.os.IBinder;
+import android.graphics.*;
+import android.hardware.display.*;
+import android.media.*;
+import android.media.projection.*;
+import android.os.*;
+import java.nio.ByteBuffer;
 
-/**
- * Captures the screen only after the user accepts Android's MediaProjection prompt.
- * Frames are passed to BoardVision; capture does not itself infer moves or click.
- */
+/** User-consented screen capture; frame processing runs off the UI thread and is rate-limited. */
 public class ScreenCaptureService extends Service {
-    public static final String EXTRA_RESULT_CODE = "result_code";
-    public static final String EXTRA_RESULT_DATA = "result_data";
-    public static final String ACTION_STOP = "com.stockfish.chessmind.STOP_CAPTURE";
-    private static final String CHANNEL_ID = "chess_screen_capture";
-    private static final int NOTIFICATION_ID = 4201;
+    public static final String EXTRA_RESULT_CODE = "result_code", EXTRA_RESULT_DATA = "result_data";
+    private static final String CHANNEL = "chess_capture";
+    private static final long MIN_FRAME_INTERVAL_MS = 900;
 
     private MediaProjection projection;
-    private VirtualDisplay virtualDisplay;
-    private ImageReader imageReader;
-    private HandlerThread workerThread;
-    private Handler worker;
+    private VirtualDisplay display;
+    private ImageReader reader;
+    private HandlerThread visionThread;
+    private Handler visionHandler;
+    private volatile long lastFrameProcessedAt;
 
     @Override public void onCreate() {
         super.onCreate();
-        createNotificationChannel();
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel = new NotificationChannel(
+                    CHANNEL, "التقاط شاشة الشطرنج", NotificationManager.IMPORTANCE_LOW);
+            ((NotificationManager) getSystemService(NOTIFICATION_SERVICE))
+                    .createNotificationChannel(channel);
+        }
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
-                ? new Notification.Builder(this, CHANNEL_ID)
-                : new Notification.Builder(this);
-        Notification notification = builder
-                .setSmallIcon(android.R.drawable.ic_menu_camera)
-                .setContentTitle("مساعد الشطرنج")
-                .setContentText("التقاط الشاشة نشط بعد موافقتك")
-                .setOngoing(true)
-                .build();
-        startForeground(NOTIFICATION_ID, notification);
+                ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
+        startForeground(42, builder.setContentTitle("مساعد الشطرنج")
+                .setContentText("التقاط الشاشة نشط بإذنك")
+                .setSmallIcon(android.R.drawable.ic_menu_camera).build());
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent == null || ACTION_STOP.equals(intent.getAction())) {
-            stopSelf();
-            return START_NOT_STICKY;
-        }
+        if (intent == null) { stopSelf(); return START_NOT_STICKY; }
         if (projection != null) return START_NOT_STICKY;
 
-        int resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0);
-        Intent resultData = intent.getParcelableExtra(EXTRA_RESULT_DATA);
-        if (resultCode == 0 || resultData == null) {
-            stopSelf();
-            return START_NOT_STICKY;
-        }
+        int code = intent.getIntExtra(EXTRA_RESULT_CODE, 0);
+        Intent data = intent.getParcelableExtra(EXTRA_RESULT_DATA);
+        MediaProjectionManager manager =
+                (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+        projection = manager.getMediaProjection(code, data);
+        if (projection == null) { stopSelf(); return START_NOT_STICKY; }
 
-        try {
-            MediaProjectionManager manager =
-                    (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
-            projection = manager.getMediaProjection(resultCode, resultData);
-            if (projection == null) {
-                stopSelf();
-                return START_NOT_STICKY;
+        visionThread = new HandlerThread("ChessMind-Vision");
+        visionThread.start();
+        visionHandler = new Handler(visionThread.getLooper());
+
+        android.util.DisplayMetrics metrics = new android.util.DisplayMetrics();
+        android.view.WindowManager windowManager =
+                (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
+        windowManager.getDefaultDisplay().getRealMetrics(metrics);
+        int width = metrics.widthPixels;
+        int height = metrics.heightPixels;
+        int dpi = metrics.densityDpi;
+
+        reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
+        reader.setOnImageAvailableListener(source -> {
+            long now = SystemClock.elapsedRealtime();
+            if (now - lastFrameProcessedAt < MIN_FRAME_INTERVAL_MS) {
+                Image skipped = source.acquireLatestImage();
+                if (skipped != null) skipped.close();
+                return;
             }
+            lastFrameProcessedAt = now;
 
-            android.util.DisplayMetrics metrics = new android.util.DisplayMetrics();
-            android.view.WindowManager windowManager =
-                    (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
-            windowManager.getDefaultDisplay().getRealMetrics(metrics);
+            Image image = null;
+            Bitmap padded = null;
+            Bitmap frame = null;
+            try {
+                image = source.acquireLatestImage();
+                if (image == null) return;
+                Image.Plane plane = image.getPlanes()[0];
+                ByteBuffer buffer = plane.getBuffer();
+                int rowStride = plane.getRowStride();
+                int pixelStride = plane.getPixelStride();
+                int paddedWidth = width + (rowStride - pixelStride * width) / pixelStride;
+                padded = Bitmap.createBitmap(paddedWidth, height, Bitmap.Config.ARGB_8888);
+                buffer.rewind();
+                padded.copyPixelsFromBuffer(buffer);
+                frame = Bitmap.createBitmap(padded, 0, 0, width, height);
+                BoardVision.onFrame(getApplicationContext(), frame);
+            } catch (Exception ignored) {
+                // A transient capture failure must not be interpreted as a chess position.
+            } finally {
+                if (frame != null && frame != padded && !frame.isRecycled()) frame.recycle();
+                if (padded != null && !padded.isRecycled()) padded.recycle();
+                if (image != null) image.close();
+            }
+        }, visionHandler);
 
-            int width = metrics.widthPixels;
-            int height = metrics.heightPixels;
-            int density = metrics.densityDpi;
-
-            workerThread = new HandlerThread("ChessScreenFrames");
-            workerThread.start();
-            worker = new Handler(workerThread.getLooper());
-
-            imageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
-            imageReader.setOnImageAvailableListener(this::processLatestFrame, worker);
-
-            projection.registerCallback(new MediaProjection.Callback() {
-                @Override public void onStop() {
-                    stopSelf();
-                }
-            }, worker);
-
-            virtualDisplay = projection.createVirtualDisplay(
-                    "ChessMindScreenCapture",
-                    width,
-                    height,
-                    density,
-                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                    imageReader.getSurface(),
-                    null,
-                    worker
-            );
-            if (virtualDisplay == null) stopSelf();
-        } catch (Exception error) {
-            stopSelf();
-        }
+        display = projection.createVirtualDisplay("ChessMindCapture", width, height, dpi,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.getSurface(), null, visionHandler);
+        projection.registerCallback(new MediaProjection.Callback() {
+            @Override public void onStop() { stopSelf(); }
+        }, visionHandler);
         return START_NOT_STICKY;
     }
 
-    private void processLatestFrame(ImageReader source) {
-        Image image = null;
-        try {
-            image = source.acquireLatestImage();
-            if (image == null) return;
-            // Until a per-game vision adapter exists, only record dimensions.
-            // Avoid allocating/copying full-screen bitmaps on lower-memory phones.
-            BoardVision.onFrameDimensions(image.getWidth(), image.getHeight());
-        } catch (Exception ignored) {
-            // One bad frame must not stop the game or crash the capture service.
-        } finally {
-            if (image != null) image.close();
-        }
-    }
-
-    private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID,
-                    "التقاط شاشة الشطرنج",
-                    NotificationManager.IMPORTANCE_LOW
-            );
-            NotificationManager manager =
-                    (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-            manager.createNotificationChannel(channel);
-        }
-    }
-
     @Override public void onDestroy() {
-        if (virtualDisplay != null) virtualDisplay.release();
-        virtualDisplay = null;
-        if (imageReader != null) imageReader.close();
-        imageReader = null;
+        if (display != null) display.release();
+        if (reader != null) reader.close();
         if (projection != null) projection.stop();
-        projection = null;
-        if (workerThread != null) {
-            workerThread.quitSafely();
-            workerThread = null;
-            worker = null;
+        if (visionThread != null) {
+            visionThread.quitSafely();
+            visionThread = null;
+            visionHandler = null;
         }
         super.onDestroy();
     }
 
-    @Override public IBinder onBind(Intent intent) {
-        return null;
-    }
+    @Override public IBinder onBind(Intent intent) { return null; }
 }
