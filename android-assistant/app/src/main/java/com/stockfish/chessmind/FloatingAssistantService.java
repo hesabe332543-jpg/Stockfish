@@ -455,6 +455,11 @@ public class FloatingAssistantService extends Service {
                     showStatus("رفضت تنفيذ النقلة لحماية اللعب: " + moveCheck.reason);
                     break;
                 }
+                String expectedFen = FenMoveApplier.apply(fen, move);
+                if (expectedFen == null) {
+                    showStatus("لم أستطع حساب الوضعية المتوقعة بعد النقلة؛ أوقفت اللمس للحماية.");
+                    break;
+                }
                 if (move.length() == 5) {
                     showStatus("هذه نقلة ترقية؛ اختر قطعة الترقية يدوياً ثم أعد التشغيل.");
                     break;
@@ -491,6 +496,11 @@ public class FloatingAssistantService extends Service {
                     showStatus("لم تؤكد اللعبة تغير الوضعية بعد الضغط؛ أوقفت اللعب لتجنب نقلة خاطئة.");
                     break;
                 }
+                if (!FenMoveApplier.samePosition(expectedFen, nextFen)) {
+                    showStatus("تغيرت اللعبة لكن وضعيتها لا تطابق نقلة Stockfish؛ أوقفت اللعب ولم أواصل.");
+                    break;
+                }
+                showStatus("تم تأكيد النقلة من وضعية اللعبة الجديدة.");
             }
             endedNormally = true;
         } catch (InterruptedException interrupted) {
