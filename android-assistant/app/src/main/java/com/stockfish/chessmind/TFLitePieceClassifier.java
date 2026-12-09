@@ -5,6 +5,7 @@ import android.content.res.AssetFileDescriptor;
 import android.content.res.AssetManager;
 import android.graphics.Bitmap;
 
+import org.tensorflow.lite.DataType;
 import org.tensorflow.lite.Interpreter;
 
 import java.io.FileInputStream;
@@ -53,10 +54,13 @@ public final class TFLitePieceClassifier implements PieceClassifier {
             Interpreter runtime = new Interpreter(model, options);
             int[] inputShape = runtime.getInputTensor(0).shape();
             int[] outputShape = runtime.getOutputTensor(0).shape();
+            DataType inputType = runtime.getInputTensor(0).dataType();
+            DataType outputType = runtime.getOutputTensor(0).dataType();
             if (inputShape.length != 4 || inputShape[0] != 1
                     || inputShape[1] != IMAGE_SIZE || inputShape[2] != IMAGE_SIZE
                     || inputShape[3] != 3 || outputShape.length != 2
-                    || outputShape[0] != 1 || outputShape[1] != CLASS_COUNT) {
+                    || outputShape[0] != 1 || outputShape[1] != CLASS_COUNT
+                    || inputType != DataType.FLOAT32 || outputType != DataType.FLOAT32) {
                 runtime.close();
                 throw new IOException("أبعاد نموذج تمييز القطع لا تطابق مواصفات التطبيق.");
             }
@@ -95,7 +99,10 @@ public final class TFLitePieceClassifier implements PieceClassifier {
                     second = value;
                 }
             }
-            if (bestIndex < 0 || best < 0 || best > 1.001f) return null;
+            float probabilitySum = 0;
+            for (int i = 0; i < CLASS_COUNT; i++) probabilitySum += output[0][i];
+            if (bestIndex < 0 || best < 0 || best > 1.001f
+                    || Math.abs(probabilitySum - 1.0f) > 0.05f) return null;
             return new Prediction(LABELS[bestIndex], best, best - Math.max(0, second));
         } finally {
             if (scaled != squareImage && !scaled.isRecycled()) scaled.recycle();
