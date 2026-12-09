@@ -40,6 +40,45 @@ public final class BoardFrameAnalyzer {
         return new Snapshot(frame.getWidth(), frame.getHeight(), features);
     }
 
+    /**
+     * Extracts a rectified square patch. The 6% inset avoids most board-line pixels
+     * and the homography handles a manually calibrated oblique camera view.
+     */
+    public static Bitmap extractSquarePatch(Context context, Bitmap frame,
+                                            int column, int row, int outputSize) {
+        if (context == null || frame == null || frame.isRecycled()
+                || column < 0 || column > 7 || row < 0 || row > 7
+                || outputSize < 16 || outputSize > 256
+                || !BoardGeometry.isCalibrated(context)) return null;
+
+        int screenWidth = BoardGeometry.getCalibratedScreenWidth(context);
+        int screenHeight = BoardGeometry.getCalibratedScreenHeight(context);
+        if (screenWidth <= 0 || screenHeight <= 0) return null;
+        float scaleX = frame.getWidth() / (float) screenWidth;
+        float scaleY = frame.getHeight() / (float) screenHeight;
+        float[] corners = BoardGeometry.getCalibrationCorners(context);
+        if (corners == null) return null;
+
+        int[] pixels = new int[outputSize * outputSize];
+        final float inset = 0.06f;
+        for (int y = 0; y < outputSize; y++) {
+            float vWithin = outputSize == 1 ? 0.5f : y / (float) (outputSize - 1);
+            float v = (row + inset + vWithin * (1f - 2f * inset)) / 8f;
+            for (int x = 0; x < outputSize; x++) {
+                float uWithin = outputSize == 1 ? 0.5f : x / (float) (outputSize - 1);
+                float u = (column + inset + uWithin * (1f - 2f * inset)) / 8f;
+                float[] point = BoardPerspective.map(corners, u, v);
+                if (point == null) return null;
+                int px = clamp(Math.round(point[0] * scaleX), 0, frame.getWidth() - 1);
+                int py = clamp(Math.round(point[1] * scaleY), 0, frame.getHeight() - 1);
+                pixels[y * outputSize + x] = frame.getPixel(px, py);
+            }
+        }
+        Bitmap patch = Bitmap.createBitmap(outputSize, outputSize, Bitmap.Config.ARGB_8888);
+        patch.setPixels(pixels, 0, outputSize, 0, 0, outputSize, outputSize);
+        return patch;
+    }
+
     private static SquareFeature sampleSquare(Bitmap bitmap, int column, int row, int cx, int cy) {
         int radius = Math.max(2, Math.min(bitmap.getWidth(), bitmap.getHeight()) / 160);
         int step = Math.max(1, radius / 3);
