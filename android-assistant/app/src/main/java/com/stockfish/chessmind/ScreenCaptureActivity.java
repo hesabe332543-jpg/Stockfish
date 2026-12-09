@@ -1,0 +1,27 @@
+package com.stockfish.chessmind;
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.media.projection.MediaProjectionManager;
+import android.os.Bundle;
+import android.widget.Toast;
+
+public class ScreenCaptureActivity extends Activity {
+    private static final int REQUEST_CAPTURE = 501;
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        MediaProjectionManager manager = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+        startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_CAPTURE);
+    }
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_CAPTURE && resultCode == RESULT_OK && data != null) {
+            Intent service = new Intent(this, ScreenCaptureService.class);
+            service.putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, resultCode);
+            service.putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, data);
+            startService(service);
+            Toast.makeText(this, "بدأ التقاط الشاشة بعد موافقتك", Toast.LENGTH_SHORT).show();
+        } else Toast.makeText(this, "لم يتم السماح بالتقاط الشاشة", Toast.LENGTH_SHORT).show();
+        finish();
+    }
+}
