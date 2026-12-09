@@ -4,15 +4,18 @@ import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
 import android.graphics.Path;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * User-enabled input service. It reads accessibility labels when available
- * and can issue taps only after an explicit app action requests them.
- */
+/** User-enabled input service for reading accessibility labels and tapping game squares. */
 public class ChessAccessibilityService extends AccessibilityService {
     private static volatile ChessAccessibilityService activeService;
+    private long lastTreeScanAt;
 
     @Override protected void onServiceConnected() {
         super.onServiceConnected();
@@ -21,6 +24,16 @@ public class ChessAccessibilityService extends AccessibilityService {
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event == null) return;
+        int type = event.getEventType();
+        int usefulTypes = AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+                | AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                | AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED;
+        if ((type & usefulTypes) == 0) return;
+
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - lastTreeScanAt < 250) return;
+        lastTreeScanAt = now;
+
         AccessibilityNodeInfo root = null;
         try {
             root = getRootInActiveWindow();
@@ -28,9 +41,7 @@ public class ChessAccessibilityService extends AccessibilityService {
             StringBuilder accessibleText = new StringBuilder(2048);
             int[] visited = new int[] {0};
             collectText(root, accessibleText, visited);
-            if (accessibleText.length() > 0) {
-                BoardVision.onAccessibilityText(accessibleText);
-            }
+            if (accessibleText.length() > 0) BoardVision.onAccessibilityText(accessibleText);
         } catch (Exception ignored) {
             // Games can change their accessibility tree while an event is read.
         } finally {
@@ -59,22 +70,47 @@ public class ChessAccessibilityService extends AccessibilityService {
         }
     }
 
-    @Override public void onInterrupt() {
-        // Android may interrupt the service while changing system UI.
-    }
+    @Override public void onInterrupt() { }
 
-    /** Sends one tap through Android Accessibility; returns false if not enabled. */
-    public static boolean tap(float x, float y) {
+    /** Performs a tap on Android's main thread and waits for its completion callback. */
+    public static boolean tapAndWait(float x, float y, long timeoutMs) {
         ChessAccessibilityService service = activeService;
         if (service == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false;
+
         Path path = new Path();
         path.moveTo(x, y);
         GestureDescription gesture = new GestureDescription.Builder()
-                .addStroke(new GestureDescription.StrokeDescription(path, 0, 90))
+                .addStroke(new GestureDescription.StrokeDescription(path, 0, 100))
                 .build();
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicBoolean completed = new AtomicBoolean(false);
+        Handler main = new Handler(Looper.getMainLooper());
+
+        main.post(() -> {
+            try {
+                boolean dispatched = service.dispatchGesture(
+                        gesture,
+                        new GestureResultCallback() {
+                            @Override public void onCompleted(GestureDescription description) {
+                                completed.set(true);
+                                latch.countDown();
+                            }
+                            @Override public void onCancelled(GestureDescription description) {
+                                latch.countDown();
+                            }
+                        },
+                        main
+                );
+                if (!dispatched) latch.countDown();
+            } catch (Exception ignored) {
+                latch.countDown();
+            }
+        });
+
         try {
-            return service.dispatchGesture(gesture, null, null);
-        } catch (Exception ignored) {
+            return latch.await(timeoutMs, TimeUnit.MILLISECONDS) && completed.get();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
             return false;
         }
     }
