@@ -35,6 +35,14 @@ public class FloatingAssistantService extends Service {
         header.setPadding(8, 8, 8, 12);
         box.addView(header);
 
+        Button capture = button("السماح بقراءة الشاشة");
+        capture.setOnClickListener(v -> {
+            Intent intent = new Intent(this, ScreenCaptureActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        });
+        box.addView(capture);
+
         Button analyze = button("تحليل الرقعة");
         analyze.setOnClickListener(v -> setStatus("سيتم تفعيل تحليل الرقعة في المرحلة التالية."));
         box.addView(analyze);
