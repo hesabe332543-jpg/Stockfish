@@ -106,7 +106,7 @@ public final class TFLitePieceClassifier implements PieceClassifier {
         return "chess-piece-96-v1";
     }
 
-    @Override public void close() {
+    @Override public synchronized void close() {
         interpreter.close();
     }
 }
