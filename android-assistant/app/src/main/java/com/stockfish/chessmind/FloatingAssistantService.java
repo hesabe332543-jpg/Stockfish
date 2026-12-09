@@ -44,7 +44,7 @@ public class FloatingAssistantService extends Service {
                 : new Notification.Builder(this);
         startForeground(NOTIFICATION_ID, builder
                 .setSmallIcon(android.R.drawable.ic_menu_manage)
-                .setContentTitle("مساعد الشطرنج")
+                .setContentTitle("نَبْراس")
                 .setContentText("النافذة العائمة جاهزة")
                 .setOngoing(true)
                 .build());
@@ -58,7 +58,7 @@ public class FloatingAssistantService extends Service {
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID, "مساعد الشطرنج", NotificationManager.IMPORTANCE_LOW);
+                    CHANNEL_ID, "نَبْراس", NotificationManager.IMPORTANCE_LOW);
             ((NotificationManager) getSystemService(NOTIFICATION_SERVICE))
                     .createNotificationChannel(channel);
         }
@@ -106,7 +106,7 @@ public class FloatingAssistantService extends Service {
             panel.setLayoutParams(new LinearLayout.LayoutParams(width, -2));
 
             TextView header = new TextView(this);
-            header.setText("♟  مساعد الشطرنج     ⠿");
+            header.setText("♟  نَبْراس     ⠿");
             header.setTextColor(0xFFFFFFFF);
             header.setTextSize(16);
             header.setPadding(dp(10), dp(12), dp(10), dp(12));
