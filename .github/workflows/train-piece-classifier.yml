@@ -1,0 +1,90 @@
+name: Train Chess Piece Vision Model
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  train-piece-classifier:
+    name: Prepare dataset and train 13-class square classifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: android-assistant/vision/requirements-training.txt
+
+      - name: Install training dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r android-assistant/vision/requirements-training.txt
+
+      - name: Require real annotated gameplay screenshots
+        run: |
+          test -s android-assistant/vision/training-data/annotations.json || {
+            echo "::error::No annotations.json found. Add genuinely labeled gameplay screenshots first."
+            exit 1
+          }
+
+      - name: Prepare rectified square crops
+        run: |
+          python android-assistant/vision/prepare_dataset.py \
+            --annotations android-assistant/vision/training-data/annotations.json \
+            --output android-assistant/vision/prepared-dataset \
+            --minimum-label-confidence 0.90 \
+            --clean
+
+      - name: Train and evaluate classifier
+        run: |
+          python android-assistant/vision/train_classifier.py \
+            --dataset android-assistant/vision/prepared-dataset \
+            --output android-assistant/vision/model-output \
+            --epochs 35 \
+            --batch-size 48 \
+            --minimum-train-per-class 40 \
+            --minimum-validation-per-class 8 \
+            --minimum-test-per-class 8 \
+            --minimum-test-accuracy 0.90
+
+      - name: Verify exported model contract
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import tensorflow as tf
+
+          root = Path("android-assistant/vision/model-output")
+          model_path = root / "piece-classifier.tflite"
+          classes_path = root / "classes.json"
+          metrics_path = root / "metrics.json"
+          assert model_path.is_file() and model_path.stat().st_size > 0
+          classes = json.loads(classes_path.read_text())
+          metrics = json.loads(metrics_path.read_text())
+          assert len(classes["classes"]) == 13
+          assert classes["image_size"] == 96
+          assert metrics["accepted"] and metrics["test_accuracy"] >= 0.90
+          interpreter = tf.lite.Interpreter(model_path=str(model_path), num_threads=1)
+          interpreter.allocate_tensors()
+          assert interpreter.get_input_details()[0]["shape"].tolist() == [1, 96, 96, 3]
+          assert interpreter.get_output_details()[0]["shape"].tolist() == [1, 13]
+          print("Model contract verified.")
+          PY
+
+      - name: Upload trained vision model
+        uses: actions/upload-artifact@v4
+        with:
+          name: chess-piece-classifier-model
+          path: |
+            android-assistant/vision/model-output/piece-classifier.tflite
+            android-assistant/vision/model-output/classes.json
+            android-assistant/vision/model-output/metrics.json
+          if-no-files-found: error
+          retention-days: 30
