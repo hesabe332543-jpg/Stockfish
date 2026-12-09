@@ -59,6 +59,8 @@ public final class StockfishEngine implements AutoCloseable {
     private volatile boolean skillOptionAvailable;
     private volatile boolean hashOptionAvailable;
     private volatile boolean threadsOptionAvailable;
+    private volatile boolean limitStrengthOptionAvailable;
+    private volatile boolean eloOptionAvailable;
 
     public synchronized void start(Context context) throws IOException {
         if (isRunning()) return;
@@ -91,6 +93,8 @@ public final class StockfishEngine implements AutoCloseable {
             skillOptionAvailable = hasOption(handshake, "Skill Level");
             hashOptionAvailable = hasOption(handshake, "Hash");
             threadsOptionAvailable = hasOption(handshake, "Threads");
+            limitStrengthOptionAvailable = hasOption(handshake, "UCI_LimitStrength");
+            eloOptionAvailable = hasOption(handshake, "UCI_Elo");
 
             send("isready");
             readUntil("readyok", 12000);
@@ -110,7 +114,13 @@ public final class StockfishEngine implements AutoCloseable {
         for (String abi : supported) {
             String asset = "engine/" + abi + "/stockfish";
             try (InputStream in = assets.open(asset)) {
-                if (in.read() >= 0) return abi;
+                if (in.read() >= 0) {
+                    boolean hasNetwork = false;
+                    for (String name : assets.list("engine/" + abi)) {
+                        if (name.endsWith(".nnue")) hasNetwork = true;
+                    }
+                    if (hasNetwork) return abi;
+                }
             } catch (IOException ignored) {
                 // Try the next ABI supported by this phone.
             }
@@ -124,10 +134,30 @@ public final class StockfishEngine implements AutoCloseable {
             throw new IOException("تعذر إنشاء مجلد المحرك.");
         }
         File binary = new File(directory, "stockfish");
-        File temporary = new File(directory, "stockfish.tmp");
-        try (InputStream input = context.getAssets().open("engine/" + abi + "/stockfish");
+        copyAsset(context.getAssets(), "engine/" + abi + "/stockfish", binary);
+
+        String networkAsset = null;
+        for (String name : context.getAssets().list("engine/" + abi)) {
+            if (name.endsWith(".nnue")) {
+                if (networkAsset != null) {
+                    throw new IOException("توجد أكثر من شبكة NNUE؛ يجب تضمين الشبكة الافتراضية فقط.");
+                }
+                networkAsset = "engine/" + abi + "/" + name;
+            }
+        }
+        if (networkAsset == null) {
+            throw new IOException("ملف شبكة NNUE غير موجود بجانب محرك Stockfish.");
+        }
+        String networkName = networkAsset.substring(networkAsset.lastIndexOf('/') + 1);
+        copyAsset(context.getAssets(), networkAsset, new File(directory, networkName));
+        return binary;
+    }
+
+    private void copyAsset(AssetManager assets, String assetName, File destination) throws IOException {
+        File temporary = new File(destination.getParentFile(), destination.getName() + ".tmp");
+        try (InputStream input = assets.open(assetName);
              FileOutputStream output = new FileOutputStream(temporary)) {
-            byte[] buffer = new byte[32 * 1024];
+            byte[] buffer = new byte[64 * 1024];
             int count;
             while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
             output.getFD().sync();
@@ -135,15 +165,14 @@ public final class StockfishEngine implements AutoCloseable {
             temporary.delete();
             throw error;
         }
-        if (binary.exists() && !binary.delete()) {
+        if (destination.exists() && !destination.delete()) {
             temporary.delete();
-            throw new IOException("تعذر تحديث ملف محرك الشطرنج.");
+            throw new IOException("تعذر تحديث ملف " + destination.getName());
         }
-        if (!temporary.renameTo(binary)) {
+        if (!temporary.renameTo(destination)) {
             temporary.delete();
-            throw new IOException("تعذر تجهيز ملف محرك الشطرنج.");
+            throw new IOException("تعذر تجهيز ملف " + destination.getName());
         }
-        return binary;
     }
 
     private void startReader(Process source) {
@@ -211,6 +240,15 @@ public final class StockfishEngine implements AutoCloseable {
         if (threadsOptionAvailable) send("setoption name Threads value 1");
         if (hashOptionAvailable) send("setoption name Hash value " + strength.hashMb);
         if (skillOptionAvailable) send("setoption name Skill Level value " + strength.skill);
+        if (strength == Strength.STRONG) {
+            if (limitStrengthOptionAvailable) send("setoption name UCI_LimitStrength value false");
+        } else {
+            if (limitStrengthOptionAvailable) send("setoption name UCI_LimitStrength value true");
+            if (eloOptionAvailable) {
+                int elo = strength == Strength.LIGHT ? 1450 : 2100;
+                send("setoption name UCI_Elo value " + elo);
+            }
+        }
         send("isready");
         readUntil("readyok", 8000);
     }
