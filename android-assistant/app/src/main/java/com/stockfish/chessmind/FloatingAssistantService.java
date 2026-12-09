@@ -247,7 +247,7 @@ public class FloatingAssistantService extends Service {
 
     private void setPlayerSide(String side) {
         playerSide = side;
-        showStatus("تم اختيار اللعب بالأ" + ("w".equals(side) ? "بيض" : "سود"));
+        showStatus("تم اختيار اللعب باللون " + ("w".equals(side) ? "الأبيض" : "الأسود"));
         if (expanded) render();
     }
 
@@ -268,6 +268,10 @@ public class FloatingAssistantService extends Service {
     }
 
     private void analyseCurrentPosition() {
+        if (autoPlay) {
+            showStatus("أوقف اللعب التلقائي قبل بدء تحليل منفصل.");
+            return;
+        }
         String fen = BoardVision.getCurrentFen();
         if (fen == null) {
             showStatus("اللعبة لم تكشف وضعية الرقعة لخدمة إمكانية الوصول. لم أخمّن القطع.");
@@ -300,6 +304,10 @@ public class FloatingAssistantService extends Service {
     }
 
     private void startAutomaticPlay() {
+        if (analysisRunning) {
+            showStatus("انتظر انتهاء التحليل قبل بدء اللعب التلقائي.");
+            return;
+        }
         if (autoPlay) {
             showStatus("اللعب التلقائي يعمل بالفعل.");
             return;
@@ -352,6 +360,7 @@ public class FloatingAssistantService extends Service {
                 }
 
                 String move = engine.bestMove(fen);
+                if (!autoPlay) break;
                 if (move == null || !move.matches("[a-h][1-8][a-h][1-8][qrbn]?")) {
                     showStatus("أعاد العقل نقلة غير مفهومة. أوقفت التنفيذ.");
                     break;
