@@ -85,3 +85,10 @@ The file `vision/staunton-reference-labels.json` records the manually identified
 The new `PieceLabel` class maps explicit labels to standard FEN piece letters. `BoardPlacementEncoder` accepts exactly 64 labels in a8-to-h1 order and refuses UNKNOWN/OCCLUDED/TRANSITION squares, invalid labels, or positions without exactly one king of each color. It returns only the board-placement field; it does not invent side-to-move, castling, en-passant, or move counters.
 
 **Training status:** These are human-authored class/reference labels, not a trained image model. No pixel-level crops or model weights have been generated from the photographs. Actual visual training requires screenshots from the target games with the board fully visible, labeled board corners, and the correct piece/empty/occluded label for each square. Keep separate training, validation, and test sets. Until a classifier is trained and tested, screenshot analysis must not control taps; only a verified game-provided FEN may be sent to Stockfish.
+
+
+## Recognition safety gate (pre-classifier)
+
+`BoardRecognitionGate` is a fail-closed boundary for a future image classifier. It requires exactly 64 square labels and 64 confidence values, rejects UNKNOWN/OCCLUDED/TRANSITION labels, rejects invalid or low confidence values (below 0.90), and only returns a board-placement FEN field when the piece labels pass the existing king-count checks. It does not classify pixels, prove the chess position is legal, or produce the other five FEN fields. It is not connected to automatic tapping. The automatic player continues to require a fresh complete FEN obtained from the game's accessibility text.
+
+The accessibility adapter now clears the cached position whenever the active window tree is unavailable, unreadable, or contains no verified FEN. This reduces the chance of acting on a stale board after leaving a game screen. It does not guarantee every game's accessibility tree exposes FEN.
