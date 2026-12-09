@@ -1,56 +1,290 @@
 package com.stockfish.chessmind;
+
 import android.content.Context;
-import java.io.*;
+import android.content.res.AssetManager;
+import android.os.Build;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
-public class StockfishEngine {
-    private Process process;
-    private BufferedWriter input;
-    private BufferedReader output;
+/**
+ * Runs the Stockfish executable built from this repository through UCI.
+ * The engine is copied from an ABI-specific APK asset into private app storage.
+ */
+public final class StockfishEngine implements AutoCloseable {
+    public enum Strength {
+        LIGHT("خفيف", 4, 400, 48),
+        MEDIUM("متوسط", 10, 900, 64),
+        STRONG("قوي", 20, 1800, 96);
 
-    public boolean start(Context context) {
+        public final String arabicName;
+        final int skill;
+        final int moveTimeMs;
+        final int hashMb;
+
+        Strength(String name, int skill, int time, int hash) {
+            this.arabicName = name;
+            this.skill = skill;
+            this.moveTimeMs = time;
+            this.hashMb = hash;
+        }
+
+        public static Strength fromArabic(String value) {
+            for (Strength strength : values()) {
+                if (strength.arabicName.equals(value)) return strength;
+            }
+            return MEDIUM;
+        }
+    }
+
+    private final BlockingQueue<String> lines = new LinkedBlockingQueue<>();
+    private volatile Process process;
+    private volatile BufferedWriter writer;
+    private volatile Thread readerThread;
+    private volatile boolean readerClosed;
+    private volatile String selectedAbi;
+    private volatile Strength strength = Strength.MEDIUM;
+    private volatile boolean skillOptionAvailable;
+    private volatile boolean hashOptionAvailable;
+    private volatile boolean threadsOptionAvailable;
+
+    public synchronized void start(Context context) throws IOException {
+        if (isRunning()) return;
+
+        selectedAbi = findPackagedAbi(context.getAssets());
+        if (selectedAbi == null) {
+            throw new IOException("لا توجد نسخة Stockfish مضمّنة لمعمارية هذا الهاتف.");
+        }
+
+        File binary = copyEngineAsset(context, selectedAbi);
+        if (!binary.setExecutable(true, true) && !binary.canExecute()) {
+            throw new IOException("تعذر منح محرك Stockfish إذن التشغيل.");
+        }
+
+        Process started = new ProcessBuilder(binary.getAbsolutePath())
+                .directory(binary.getParentFile())
+                .redirectErrorStream(true)
+                .start();
+
+        process = started;
+        writer = new BufferedWriter(new OutputStreamWriter(
+                started.getOutputStream(), StandardCharsets.UTF_8));
+        readerClosed = false;
+        lines.clear();
+        startReader(started);
+
         try {
-            File binary = new File(context.getApplicationInfo().nativeLibraryDir, "libstockfish.so");
-            if (!binary.exists()) return false;
-            process = new ProcessBuilder(binary.getAbsolutePath()).redirectErrorStream(true).start();
-            input = new BufferedWriter(new OutputStreamWriter(process.getOutputStream()));
-            output = new BufferedReader(new InputStreamReader(process.getInputStream()));
             send("uci");
-            return true;
-        } catch (Exception e) { stop(); return false; }
-    }
-    /** Set a practical strength preset after UCI handshake completes. */
-    public void setStrength(String preset) throws Exception {
-        if ("خفيف".equals(preset)) {
-            send("setoption name Skill Level value 3");
-            send("setoption name UCI_LimitStrength value true");
-            send("setoption name UCI_Elo value 1350");
-        } else if ("قوي".equals(preset)) {
-            send("setoption name Skill Level value 20");
-            send("setoption name UCI_LimitStrength value false");
-        } else {
-            send("setoption name Skill Level value 12");
-            send("setoption name UCI_LimitStrength value true");
-            send("setoption name UCI_Elo value 1800");
+            String handshake = readUntil("uciok", 12000);
+            skillOptionAvailable = hasOption(handshake, "Skill Level");
+            hashOptionAvailable = hasOption(handshake, "Hash");
+            threadsOptionAvailable = hasOption(handshake, "Threads");
+
+            send("isready");
+            readUntil("readyok", 12000);
+            applyStrength();
+            send("ucinewgame");
+            send("isready");
+            readUntil("readyok", 12000);
+        } catch (Exception error) {
+            stopProcess();
+            if (error instanceof IOException) throw (IOException) error;
+            throw new IOException("تعذر تهيئة محرك Stockfish: " + error.getMessage(), error);
         }
     }
 
-    public void send(String command) throws Exception {
-        if (input == null) throw new IllegalStateException("Stockfish is not running");
-        input.write(command); input.newLine(); input.flush();
-    }
-    public String readUntil(String marker) throws Exception {
-        if (output == null) throw new IllegalStateException("Stockfish is not running");
-        StringBuilder result = new StringBuilder();
-        String line;
-        while ((line = output.readLine()) != null) {
-            result.append(line).append('\n');
-            if (line.startsWith(marker)) break;
+    private String findPackagedAbi(AssetManager assets) {
+        String[] supported = Build.SUPPORTED_ABIS;
+        for (String abi : supported) {
+            String asset = "engine/" + abi + "/stockfish";
+            try (InputStream in = assets.open(asset)) {
+                if (in.read() >= 0) return abi;
+            } catch (IOException ignored) {
+                // Try the next ABI supported by this phone.
+            }
         }
-        return result.toString();
+        return null;
     }
-    public void stop() {
-        try { if (input != null) { send("quit"); input.close(); } } catch (Exception ignored) {}
-        try { if (process != null) process.destroy(); } catch (Exception ignored) {}
-        process = null; input = null; output = null;
+
+    private File copyEngineAsset(Context context, String abi) throws IOException {
+        File directory = new File(context.getFilesDir(), "chess-engine/" + abi);
+        if (!directory.exists() && !directory.mkdirs()) {
+            throw new IOException("تعذر إنشاء مجلد المحرك.");
+        }
+        File binary = new File(directory, "stockfish");
+        File temporary = new File(directory, "stockfish.tmp");
+        try (InputStream input = context.getAssets().open("engine/" + abi + "/stockfish");
+             FileOutputStream output = new FileOutputStream(temporary)) {
+            byte[] buffer = new byte[32 * 1024];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            output.getFD().sync();
+        } catch (IOException error) {
+            temporary.delete();
+            throw error;
+        }
+        if (binary.exists() && !binary.delete()) {
+            temporary.delete();
+            throw new IOException("تعذر تحديث ملف محرك الشطرنج.");
+        }
+        if (!temporary.renameTo(binary)) {
+            temporary.delete();
+            throw new IOException("تعذر تجهيز ملف محرك الشطرنج.");
+        }
+        return binary;
+    }
+
+    private void startReader(Process source) {
+        readerThread = new Thread(() -> {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                    source.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) lines.offer(line);
+            } catch (IOException ignored) {
+            } finally {
+                readerClosed = true;
+                lines.offer("__STOCKFISH_PROCESS_CLOSED__");
+            }
+        }, "Stockfish-UCI-Reader");
+        readerThread.setDaemon(true);
+        readerThread.start();
+    }
+
+    private synchronized void send(String command) throws IOException {
+        if (writer == null || process == null || !process.isAlive()) {
+            throw new IOException("محرك Stockfish غير مشغّل.");
+        }
+        writer.write(command);
+        writer.newLine();
+        writer.flush();
+    }
+
+    private String readUntil(String marker, long timeoutMs) throws IOException {
+        StringBuilder response = new StringBuilder();
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (System.currentTimeMillis() < deadline) {
+            long remaining = Math.max(1, deadline - System.currentTimeMillis());
+            String line;
+            try {
+                line = lines.poll(remaining, TimeUnit.MILLISECONDS);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IOException("تم إيقاف انتظار رد محرك الشطرنج.", interrupted);
+            }
+            if (line == null) break;
+            if ("__STOCKFISH_PROCESS_CLOSED__".equals(line)) {
+                throw new IOException("توقف محرك Stockfish قبل إكمال الأمر.");
+            }
+            response.append(line).append('\n');
+            if (line.startsWith(marker)) return response.toString();
+        }
+        throw new IOException("انتهت مهلة انتظار محرك Stockfish عند الرد: " + marker);
+    }
+
+    private boolean hasOption(String uciResponse, String optionName) {
+        String expected = "option name " + optionName.toLowerCase(Locale.ROOT);
+        String[] responseLines = uciResponse.split("\\n");
+        for (String line : responseLines) {
+            if (line.toLowerCase(Locale.ROOT).startsWith(expected)) return true;
+        }
+        return false;
+    }
+
+    public synchronized void setStrength(Strength value) throws IOException {
+        strength = value == null ? Strength.MEDIUM : value;
+        if (isRunning()) applyStrength();
+    }
+
+    private void applyStrength() throws IOException {
+        if (threadsOptionAvailable) send("setoption name Threads value 1");
+        if (hashOptionAvailable) send("setoption name Hash value " + strength.hashMb);
+        if (skillOptionAvailable) send("setoption name Skill Level value " + strength.skill);
+        send("isready");
+        readUntil("readyok", 8000);
+    }
+
+    /** Searches one verified FEN and returns the first legal UCI bestmove token. */
+    public synchronized String bestMove(String fen) throws IOException {
+        if (!isRunning()) throw new IOException("ابدأ محرك Stockfish أولاً.");
+        if (fen == null || fen.trim().isEmpty()) throw new IOException("وضعية الشطرنج غير معروفة.");
+        if (fen.indexOf('\n') >= 0 || fen.indexOf('\r') >= 0) {
+            throw new IOException("صيغة وضعية الشطرنج غير صالحة.");
+        }
+
+        // Clear output from any previous command before starting the next search.
+        lines.clear();
+        send("position fen " + fen.trim());
+        send("go movetime " + strength.moveTimeMs);
+        String response = readUntil("bestmove", strength.moveTimeMs + 15000);
+        for (String line : response.split("\\n")) {
+            if (line.startsWith("bestmove ")) {
+                String[] parts = line.trim().split("\\s+");
+                if (parts.length >= 2 && !"(none)".equals(parts[1]) && !"0000".equals(parts[1])) {
+                    return parts[1];
+                }
+                throw new IOException("لا توجد نقلة قانونية في الوضعية الحالية.");
+            }
+        }
+        throw new IOException("لم يُرجع محرك الشطرنج نقلة.");
+    }
+
+    public boolean isRunning() {
+        Process current = process;
+        return current != null && current.isAlive() && writer != null && !readerClosed;
+    }
+
+    public String getSelectedAbi() { return selectedAbi; }
+    public Strength getStrength() { return strength; }
+
+    public synchronized void stopSearch() {
+        try {
+            if (isRunning()) send("stop");
+        } catch (IOException ignored) {
+        }
+    }
+
+    private synchronized void stopProcess() {
+        Process current = process;
+        process = null;
+        try {
+            if (writer != null && current != null && current.isAlive()) {
+                writer.write("quit");
+                writer.newLine();
+                writer.flush();
+            }
+        } catch (IOException ignored) {
+        }
+        try {
+            if (writer != null) writer.close();
+        } catch (IOException ignored) {
+        }
+        writer = null;
+        if (current != null) {
+            current.destroy();
+            try {
+                if (!current.waitFor(700, TimeUnit.MILLISECONDS)) current.destroyForcibly();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                current.destroyForcibly();
+            }
+        }
+        readerClosed = true;
+        lines.offer("__STOCKFISH_PROCESS_CLOSED__");
+    }
+
+    @Override public void close() {
+        stopSearch();
+        stopProcess();
     }
 }
