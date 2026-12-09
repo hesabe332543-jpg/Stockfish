@@ -12,104 +12,136 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+/** Movable Arabic overlay with collapse/expand and compact/full modes. */
 public class FloatingAssistantService extends Service {
-    private WindowManager windowManager;
-    private View panel;
+    private WindowManager wm;
+    private WindowManager.LayoutParams params;
+    private View currentView;
+    private boolean expanded = true;
+    private boolean compact = false;
+    private String level = "متوسط";
 
     @Override public void onCreate() {
         super.onCreate();
-        windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+        wm = (WindowManager)getSystemService(WINDOW_SERVICE);
         showPanel();
     }
 
-    private void showPanel() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(10, 10, 10, 10);
-        box.setBackgroundColor(0xEE172033);
-
-        TextView header = new TextView(this);
-        header.setText("♟ مساعد الشطرنج  ⋮");
-        header.setTextColor(0xFFFFFFFF);
-        header.setTextSize(16);
-        header.setPadding(8, 8, 8, 12);
-        box.addView(header);
-
-        Button capture = button("السماح بقراءة الشاشة");
-        capture.setOnClickListener(v -> {
-            Intent intent = new Intent(this, ScreenCaptureActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(intent);
-        });
-        box.addView(capture);
-
-        Button analyze = button("تحليل الرقعة");
-        analyze.setOnClickListener(v -> setStatus("سيتم تفعيل تحليل الرقعة في المرحلة التالية."));
-        box.addView(analyze);
-
-        Button play = button("العب بدلاً مني");
-        play.setOnClickListener(v -> setStatus("لم يتم تشغيل اللعب التلقائي بعد. نحتاج أولاً إلى التعرف على الرقعة."));
-        box.addView(play);
-
-        Button pause = button("إيقاف");
-        pause.setOnClickListener(v -> setStatus("تم إيقاف أوامر المساعد."));
-        box.addView(pause);
-
-        Button close = button("إخفاء الواجهة");
-        close.setOnClickListener(v -> stopSelf());
-        box.addView(close);
-
-        panel = box;
-        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+    private WindowManager.LayoutParams makeParams() {
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
-        params.gravity = Gravity.TOP | Gravity.LEFT;
-        params.x = 12;
-        params.y = 180;
-        windowManager.addView(panel, params);
-
-        header.setOnTouchListener(new View.OnTouchListener() {
-            private int startX, startY;
-            private float touchX, touchY;
-            @Override public boolean onTouch(View v, MotionEvent e) {
-                if (e.getAction() == MotionEvent.ACTION_DOWN) {
-                    startX = params.x; startY = params.y;
-                    touchX = e.getRawX(); touchY = e.getRawY(); return true;
-                }
-                if (e.getAction() == MotionEvent.ACTION_MOVE) {
-                    params.x = startX + (int)(e.getRawX() - touchX);
-                    params.y = startY + (int)(e.getRawY() - touchY);
-                    windowManager.updateViewLayout(panel, params); return true;
-                }
-                return e.getAction() == MotionEvent.ACTION_UP;
-            }
-        });
+        p.gravity = Gravity.TOP | Gravity.LEFT;
+        p.x = 12; p.y = 180;
+        return p;
     }
 
-    private Button button(String label) {
-        Button b = new Button(this);
-        b.setText(label);
-        return b;
+    private void showPanel() {
+        params = makeParams();
+        render();
     }
 
-    private void setStatus(String message) {
-        if (panel instanceof LinearLayout) {
-            TextView status = new TextView(this);
-            status.setText(message);
-            status.setTextColor(0xFFFFFFFF);
-            status.setPadding(8, 8, 8, 8);
-            ((LinearLayout) panel).addView(status, 1);
+    private void render() {
+        if (currentView != null) {
+            try { wm.removeView(currentView); } catch (Exception ignored) {}
         }
+        if (!expanded) {
+            TextView bubble = new TextView(this);
+            bubble.setText("♟");
+            bubble.setTextSize(25);
+            bubble.setTextColor(0xFFFFFFFF);
+            bubble.setGravity(Gravity.CENTER);
+            bubble.setBackgroundColor(0xEE1769AA);
+            bubble.setPadding(18, 12, 18, 12);
+            bubble.setOnClickListener(v -> { expanded = true; render(); });
+            currentView = bubble;
+        } else {
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(8, 8, 8, 8);
+            box.setBackgroundColor(0xEE172033);
+            box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            int width = compact ? dp(165) : dp(235);
+            box.setLayoutParams(new LinearLayout.LayoutParams(width, -2));
+
+            TextView header = new TextView(this);
+            header.setText("♟ مساعد الشطرنج   ⠿");
+            header.setTextColor(0xFFFFFFFF);
+            header.setTextSize(16);
+            header.setPadding(8, 10, 8, 10);
+            box.addView(header);
+            header.setOnTouchListener(new View.OnTouchListener() {
+                int sx, sy; float tx, ty;
+                @Override public boolean onTouch(View v, MotionEvent e) {
+                    if (e.getAction() == MotionEvent.ACTION_DOWN) {
+                        sx=params.x; sy=params.y; tx=e.getRawX(); ty=e.getRawY(); return true;
+                    }
+                    if (e.getAction() == MotionEvent.ACTION_MOVE) {
+                        params.x=sx+(int)(e.getRawX()-tx);
+                        params.y=sy+(int)(e.getRawY()-ty);
+                        try { wm.updateViewLayout(currentView,params); } catch(Exception ignored) {}
+                        return true;
+                    }
+                    return e.getAction()==MotionEvent.ACTION_UP;
+                }
+            });
+
+            add(box, "تحليل الرقعة", () -> status("قراءة الرقعة لم تكتمل بعد؛ لن ننفذ نقلة قبل التأكد من الوضعية."));
+            if (!compact) {
+                add(box, "قوة العقل: خفيف", () -> chooseLevel("خفيف"));
+                add(box, "قوة العقل: متوسط", () -> chooseLevel("متوسط"));
+                add(box, "قوة العقل: قوي", () -> chooseLevel("قوي"));
+                add(box, "العب بدلاً مني", () -> status("اللعب التلقائي ينتظر اكتمال قراءة الرقعة وربط ملف Stockfish."));
+                add(box, "إيقاف اللعب", () -> status("تم طلب إيقاف المساعد."));
+                add(box, "السماح بقراءة الشاشة", () -> {
+                    Intent i=new Intent(this,ScreenCaptureActivity.class);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i);
+                });
+            }
+            add(box, compact ? "تكبير الواجهة" : "تصغير الواجهة", () -> { compact=!compact; render(); });
+            add(box, "إخفاء إلى فقاعة", () -> { expanded=false; render(); });
+            add(box, "إغلاق المساعد", this::stopSelf);
+            TextView state = new TextView(this);
+            state.setText("مستوى التفكير: "+level);
+            state.setTextColor(0xFFFFFFFF);
+            state.setPadding(8,6,8,6);
+            box.addView(state, 1);
+            currentView = box;
+        }
+        if (currentView.getParent()==null) wm.addView(currentView,params);
+    }
+
+    private void chooseLevel(String value) {
+        level=value;
+        // Applied to Stockfish when the native engine is packaged and started.
+        status("تم اختيار مستوى "+value+". سيطبق على المحرك عند اكتمال دمجه.");
+        render();
+    }
+
+    private void add(LinearLayout box, String label, Runnable action) {
+        Button b=new Button(this);
+        b.setText(label);
+        b.setTextSize(12);
+        b.setOnClickListener(v -> action.run());
+        box.addView(b,new LinearLayout.LayoutParams(-1,-2));
+    }
+
+    private void status(String message) {
+        android.widget.Toast.makeText(this,message,android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    private int dp(int value) {
+        return (int)(value*getResources().getDisplayMetrics().density+0.5f);
     }
 
     @Override public void onDestroy() {
-        if (panel != null && windowManager != null) windowManager.removeView(panel);
-        panel = null;
+        if(currentView!=null) try { wm.removeView(currentView); } catch(Exception ignored) {}
+        currentView=null;
         super.onDestroy();
     }
-
     @Override public IBinder onBind(Intent intent) { return null; }
 }
