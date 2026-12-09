@@ -165,19 +165,27 @@ public class FloatingAssistantService extends Service {
         String accessibility = ChessAccessibilityService.isEnabledForThisApp()
                 ? "إمكانية الوصول: مفعّلة" : "إمكانية الوصول: غير مفعّلة";
         String board = BoardVision.isBoardPositionVerified()
-                ? "وضعية الرقعة: مقروءة" : "وضعية الرقعة: غير معروفة";
+                ? "وضعية اللعبة: مقروءة" : "وضعية اللعبة: غير معروفة";
         String calibration = BoardGeometry.isCalibrated(this)
                 ? "إحداثيات الرقعة: جاهزة" : "إحداثيات الرقعة: تحتاج معايرة";
         String engineState = engine != null && engine.isRunning()
                 ? "عقل Stockfish: يعمل" : "عقل Stockfish: لم يبدأ";
         BoardFrameAnalyzer.Snapshot visual = BoardVision.getVisualSnapshot();
-        String vision = visual == null
-                ? "عينات الصورة: بانتظار المعايرة/الإطار"
-                : "عينات الصورة: " + visual.getSquareCount() + "/64 — تصنيف القطع غير متاح بعد";
-        return accessibility + "\n" + board + "\n" + calibration
-                + "\n" + engineState + "\n" + vision
-                + "\nطريقة الحركة: " + (dragMoves ? "سحب" : "ضغطتان")
-                + "\nلونك: " + ("w".equals(playerSide) ? "الأبيض" : "الأسود")
+        String samples = visual == null ? "عينات الصورة: لا توجد"
+                : "عينات الصورة: " + visual.getSquareCount() + "/64";
+        RecognizedBoard recognized = BoardVision.getRecognizedBoard();
+        String classifier;
+        if (!BoardVision.isClassifierAvailable()) {
+            classifier = BoardVision.getClassifierStatus();
+        } else if (recognized != null) {
+            classifier = "الرؤية: 64 مربعاً، الثقة " + Math.round(recognized.meanConfidence * 100) + "%";
+        } else {
+            classifier = "الرؤية: النموذج يعمل وينتظر وضعية مؤكدة";
+        }
+        return accessibility + "\\n" + board + "\\n" + calibration
+                + "\\n" + engineState + "\\n" + samples + "\\n" + classifier
+                + "\\nطريقة الحركة: " + (dragMoves ? "سحب" : "ضغطتان")
+                + "\\nلونك: " + ("w".equals(playerSide) ? "الأبيض" : "الأسود")
                 + "  |  العقل: " + strength.arabicName;
     }
 
