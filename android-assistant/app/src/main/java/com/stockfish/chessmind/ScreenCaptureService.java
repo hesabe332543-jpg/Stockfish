@@ -5,7 +5,6 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
@@ -17,7 +16,6 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
-import java.nio.ByteBuffer;
 
 /**
  * Captures the screen only after the user accepts Android's MediaProjection prompt.
@@ -115,34 +113,15 @@ public class ScreenCaptureService extends Service {
 
     private void processLatestFrame(ImageReader source) {
         Image image = null;
-        Bitmap padded = null;
-        Bitmap frame = null;
         try {
             image = source.acquireLatestImage();
             if (image == null) return;
-
-            Image.Plane plane = image.getPlanes()[0];
-            ByteBuffer pixels = plane.getBuffer();
-            int pixelStride = plane.getPixelStride();
-            int rowStride = plane.getRowStride();
-            int width = image.getWidth();
-            int height = image.getHeight();
-            int rowPadding = rowStride - pixelStride * width;
-
-            padded = Bitmap.createBitmap(
-                    width + rowPadding / pixelStride,
-                    height,
-                    Bitmap.Config.ARGB_8888
-            );
-            pixels.rewind();
-            padded.copyPixelsFromBuffer(pixels);
-            frame = Bitmap.createBitmap(padded, 0, 0, width, height);
-            BoardVision.onFrame(frame);
+            // Until a per-game vision adapter exists, only record dimensions.
+            // Avoid allocating/copying full-screen bitmaps on lower-memory phones.
+            BoardVision.onFrameDimensions(image.getWidth(), image.getHeight());
         } catch (Exception ignored) {
             // One bad frame must not stop the game or crash the capture service.
         } finally {
-            if (frame != null) frame.recycle();
-            if (padded != null) padded.recycle();
             if (image != null) image.close();
         }
     }
