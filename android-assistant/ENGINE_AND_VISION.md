@@ -73,3 +73,15 @@
 ## الترخيص
 
 مصدر Stockfish مرخص تحت GPL-3.0. عند توزيع APK يحتوي على Stockfish أو تعديلات مشتقة منه يجب تضمين الترخيص ومصدر الشفرة المطابق للنسخة الموزعة، بما في ذلك تعديلات المشروع.
+
+
+## Manual piece labels from the supplied reference images
+
+The file `vision/staunton-reference-labels.json` records the manually identified piece families in the four supplied photographs:
+- The isolated set shows the eight back-rank piece types for each color in left-to-right order. Pawns are not visible in that photo.
+- The oblique wooden-board photograph is useful for board/perspective study, but overlapping pieces and the camera angle make square-by-square labels unsafe to guess.
+- The two close-up photographs show a black knight being held/moved by a hand. They are labeled as transition/occlusion examples, not stable board positions.
+
+The new `PieceLabel` class maps explicit labels to standard FEN piece letters. `BoardPlacementEncoder` accepts exactly 64 labels in a8-to-h1 order and refuses UNKNOWN/OCCLUDED/TRANSITION squares, invalid labels, or positions without exactly one king of each color. It returns only the board-placement field; it does not invent side-to-move, castling, en-passant, or move counters.
+
+**Training status:** These are human-authored class/reference labels, not a trained image model. No pixel-level crops or model weights have been generated from the photographs. Actual visual training requires screenshots from the target games with the board fully visible, labeled board corners, and the correct piece/empty/occluded label for each square. Keep separate training, validation, and test sets. Until a classifier is trained and tested, screenshot analysis must not control taps; only a verified game-provided FEN may be sent to Stockfish.
