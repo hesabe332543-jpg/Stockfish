@@ -27,13 +27,13 @@ public class MainActivity extends Activity {
         root.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
 
         TextView title = new TextView(this);
-        title.setText("مساعد الشطرنج");
+        title.setText("نَبْراس");
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
         root.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
         TextView info = new TextView(this);
-        info.setText("عقل Stockfish محلي وواجهة عائمة للتحكم.\n\nامنح الصلاحيات التي تحتاجها فقط. التقاط الشاشة يتطلب موافقة أندرويد في كل جلسة، وبعد معايرة زوايا الرقعة يأخذ التطبيق عينات بصرية من المربعات الـ64. لا يصنف القطع من الصورة بعد.\n\nقراءة وضعية الشطرنج تعتمد حالياً على FEN التي تكشفها اللعبة في نصوص إمكانية الوصول؛ لا تستخدم عينات الصورة وحدها لتنفيذ النقلات.");
+        info.setText("نَبْراس — Nibras Chess AI\nعقل Stockfish محلي وواجهة عربية للتحكم.\n\nامنح الصلاحيات التي تحتاجها فقط. التقاط الشاشة يتطلب موافقة أندرويد في كل جلسة، وبعد معايرة زوايا الرقعة يأخذ التطبيق عينات بصرية من المربعات الـ64. لا يصنف القطع من الصورة بعد.\n\nقراءة وضعية الشطرنج تعتمد حالياً على FEN التي تكشفها اللعبة في نصوص إمكانية الوصول؛ لا تستخدم عينات الصورة وحدها لتنفيذ النقلات.");
         info.setTextSize(16);
         info.setPadding(0, 22, 0, 22);
         root.addView(info);
