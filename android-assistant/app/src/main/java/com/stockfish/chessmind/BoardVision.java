@@ -21,6 +21,7 @@ public final class BoardVision {
     private static volatile int lastFrameHeight;
     private static volatile long lastFeatureAnalysisAt;
     private static volatile long lastClassificationAt;
+    private static volatile long lastRecognizedAt;
     private static volatile BoardFrameAnalyzer.Snapshot visualSnapshot;
     private static volatile RecognizedBoard recognizedBoard;
     private static volatile PieceClassifier pieceClassifier;
@@ -80,6 +81,7 @@ public final class BoardVision {
                 }
             }
             recognizedBoard = RecognizedBoard.fromPredictions(predictions);
+            lastRecognizedAt = SystemClock.elapsedRealtime();
         } catch (Exception ignored) {
             recognizedBoard = null;
         }
@@ -90,6 +92,7 @@ public final class BoardVision {
         pieceClassifier = classifier;
         recognizedBoard = null;
         lastClassificationAt = 0;
+        lastRecognizedAt = 0;
         classifierStatus = classifier == null
                 ? "نموذج تمييز القطع غير مثبت."
                 : "نموذج تمييز القطع جاهز: " + classifier.getModelVersion();
@@ -118,7 +121,9 @@ public final class BoardVision {
     public static boolean isCurrentFenVisuallyConfirmed() {
         String fen = getCurrentFen();
         RecognizedBoard board = recognizedBoard;
-        return pieceClassifier == null || (fen != null && board != null && board.matchesFen(fen));
+        long age = SystemClock.elapsedRealtime() - lastRecognizedAt;
+        return pieceClassifier == null || (fen != null && board != null
+                && age >= 0 && age < 5000 && board.matchesFen(fen));
     }
 
     /**
@@ -209,6 +214,7 @@ public final class BoardVision {
         lastFrameAt = 0;
         lastFeatureAnalysisAt = 0;
         lastClassificationAt = 0;
+        lastRecognizedAt = 0;
         lastFrameWidth = 0;
         lastFrameHeight = 0;
     }
