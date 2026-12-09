@@ -27,7 +27,7 @@ No trained `piece-classifier.tflite` file is included yet. The manually labeled 
 
 ## Training acceptance
 
-The manual GitHub Actions workflow requires a minimum number of images per class in train, validation, and held-out test splits. It exports a model only if held-out test accuracy reaches at least 90%, then verifies the input/output tensor contract. This threshold is a release gate, not a guarantee that every game theme or 3D camera view is supported.
+The manual GitHub Actions workflow requires a minimum number of images per class in train, validation, and held-out test splits. It exports a model only if held-out test accuracy reaches at least 90% and recall for every class reaches at least 75%, then verifies the input/output tensor contract. This threshold is a release gate, not a guarantee that every game theme or 3D camera view is supported.
 
 ## Known scope limits
 
