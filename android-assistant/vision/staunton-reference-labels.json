@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "dataset_name": "staunton_reference_labels_v1",
+  "status": "manual_reference_labels_not_model_training",
+  "language": "en",
+  "label_convention": {
+    "white": "WHITE_*",
+    "black": "BLACK_*",
+    "empty": "EMPTY",
+    "uncertain": [
+      "UNKNOWN",
+      "OCCLUDED",
+      "TRANSITION"
+    ],
+    "fen": "White pieces uppercase; black pieces lowercase."
+  },
+  "piece_classes": [
+    {
+      "label": "WHITE_KING",
+      "arabic": "ملك أبيض",
+      "fen": "K"
+    },
+    {
+      "label": "WHITE_QUEEN",
+      "arabic": "وزير أبيض",
+      "fen": "Q"
+    },
+    {
+      "label": "WHITE_ROOK",
+      "arabic": "قلعة بيضاء",
+      "fen": "R"
+    },
+    {
+      "label": "WHITE_BISHOP",
+      "arabic": "فيل أبيض",
+      "fen": "B"
+    },
+    {
+      "label": "WHITE_KNIGHT",
+      "arabic": "حصان أبيض",
+      "fen": "N"
+    },
+    {
+      "label": "WHITE_PAWN",
+      "arabic": "جندي أبيض",
+      "fen": "P"
+    },
+    {
+      "label": "BLACK_KING",
+      "arabic": "ملك أسود",
+      "fen": "k"
+    },
+    {
+      "label": "BLACK_QUEEN",
+      "arabic": "وزير أسود",
+      "fen": "q"
+    },
+    {
+      "label": "BLACK_ROOK",
+      "arabic": "قلعة سوداء",
+      "fen": "r"
+    },
+    {
+      "label": "BLACK_BISHOP",
+      "arabic": "فيل أسود",
+      "fen": "b"
+    },
+    {
+      "label": "BLACK_KNIGHT",
+      "arabic": "حصان أسود",
+      "fen": "n"
+    },
+    {
+      "label": "BLACK_PAWN",
+      "arabic": "جندي أسود",
+      "fen": "p"
+    },
+    {
+      "label": "EMPTY",
+      "arabic": "مربع فارغ",
+      "fen": null
+    },
+    {
+      "label": "UNKNOWN",
+      "arabic": "غير معروف",
+      "fen": null
+    },
+    {
+      "label": "OCCLUDED",
+      "arabic": "محجوب",
+      "fen": null
+    },
+    {
+      "label": "TRANSITION",
+      "arabic": "أثناء الحركة",
+      "fen": null
+    }
+  ],
+  "image_annotations": [
+    {
+      "image_id": "image_1_isolated_staunton_set",
+      "image_order": 1,
+      "view": "front_isolated",
+      "confirmed_instances": [
+        {
+          "color": "black",
+          "left_to_right": [
+            "BLACK_ROOK",
+            "BLACK_KNIGHT",
+            "BLACK_BISHOP",
+            "BLACK_QUEEN",
+            "BLACK_KING",
+            "BLACK_BISHOP",
+            "BLACK_KNIGHT",
+            "BLACK_ROOK"
+          ]
+        },
+        {
+          "color": "white",
+          "left_to_right": [
+            "WHITE_ROOK",
+            "WHITE_KNIGHT",
+            "WHITE_BISHOP",
+            "WHITE_QUEEN",
+            "WHITE_KING",
+            "WHITE_BISHOP",
+            "WHITE_KNIGHT",
+            "WHITE_ROOK"
+          ]
+        }
+      ],
+      "not_visible": [
+        "WHITE_PAWN",
+        "BLACK_PAWN"
+      ],
+      "use": "shape/color reference only; no board squares or position labels"
+    },
+    {
+      "image_id": "image_2_oblique_midgame_board",
+      "image_order": 2,
+      "view": "oblique_3d",
+      "board": "standard_8x8_wooden_board",
+      "confirmed": "board and classic piece families are visible",
+      "square_labels": null,
+      "reason": "perspective, overlap and partial occlusion prevent reliable square-by-square annotation from this single photograph",
+      "use": "board-corner and perspective reference; not a complete labeled training frame"
+    },
+    {
+      "image_id": "image_3_hand_holding_black_knight",
+      "image_order": 3,
+      "view": "low_close_up",
+      "confirmed_instances": [
+        "BLACK_KNIGHT"
+      ],
+      "frame_state": "TRANSITION",
+      "occlusion": "hand",
+      "use": "recognize hand occlusion and avoid reading a final board position"
+    },
+    {
+      "image_id": "image_4_hand_moving_black_knight",
+      "image_order": 4,
+      "view": "low_close_up",
+      "confirmed_instances": [
+        "BLACK_KNIGHT"
+      ],
+      "frame_state": "TRANSITION",
+      "occlusion": "hand",
+      "use": "recognize a piece being moved; do not commit a move from this frame"
+    }
+  ],
+  "training_note": "These labels are manually assigned visual reference metadata. They are not pixel crops, not a trained neural model, and not evidence of classifier accuracy."
+}
