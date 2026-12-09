@@ -305,6 +305,9 @@ public class FloatingAssistantService extends Service {
         new Thread(() -> {
             try {
                 if (!analysisRunning) return;
+                if (!BoardVision.waitForVisualConfirmation(fen, 7000)) {
+                    throw new IOException("لم تتطابق صورة الرقعة مع وضعية اللعبة؛ لم يبدأ التحليل.");
+                }
                 if (!engine.isRunning()) engine.start(getApplicationContext());
                 if (!analysisRunning) {
                     engine.close();
@@ -409,11 +412,19 @@ public class FloatingAssistantService extends Service {
                     continue;
                 }
 
+                if (!BoardVision.waitForVisualConfirmation(fen, 8000)) {
+                    showStatus("لم تتأكد الرؤية من القطع الـ64؛ لن ألمس الشاشة.");
+                    break;
+                }
                 String move = engine.bestMove(fen);
                 if (!autoPlay) break;
                 String latestFen = BoardVision.getCurrentFen();
                 if (latestFen == null || !latestFen.equals(fen)) {
                     showStatus("تغيّرت وضعية اللعبة أثناء التفكير؛ ألغيت النقلة لتجنب الضغط على حركة قديمة.");
+                    break;
+                }
+                if (!BoardVision.isCurrentFenVisuallyConfirmed()) {
+                    showStatus("لم تعد صورة الرقعة مؤكدة بعد التفكير؛ ألغيت اللمس.");
                     break;
                 }
                 if (move == null || !move.matches("[a-h][1-8][a-h][1-8][qrbn]?")) {
