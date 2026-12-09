@@ -254,8 +254,9 @@ public class FloatingAssistantService extends Service {
     private void setStrength(StockfishEngine.Strength value) {
         strength = value;
         if (engine != null && engine.isRunning()) {
-            engine.stopSearch();
             try {
+                // setStrength waits for the current UCI search to finish; do not
+                // abort a move that the automatic player is already about to play.
                 engine.setStrength(strength);
                 showStatus("تم تغيير قوة العقل إلى " + strength.arabicName);
             } catch (IOException error) {
@@ -361,6 +362,11 @@ public class FloatingAssistantService extends Service {
 
                 String move = engine.bestMove(fen);
                 if (!autoPlay) break;
+                String latestFen = BoardVision.getCurrentFen();
+                if (latestFen == null || !latestFen.equals(fen)) {
+                    showStatus("تغيّرت وضعية اللعبة أثناء التفكير؛ ألغيت النقلة لتجنب الضغط على حركة قديمة.");
+                    break;
+                }
                 if (move == null || !move.matches("[a-h][1-8][a-h][1-8][qrbn]?")) {
                     showStatus("أعاد العقل نقلة غير مفهومة. أوقفت التنفيذ.");
                     break;
@@ -407,6 +413,7 @@ public class FloatingAssistantService extends Service {
 
     private void stopThinkingAndCapture() {
         autoPlay = false;
+        if (playThread != null) playThread.interrupt();
         if (engine != null) {
             engine.stopSearch();
             engine.close();
@@ -438,6 +445,7 @@ public class FloatingAssistantService extends Service {
 
     @Override public void onDestroy() {
         autoPlay = false;
+        if (playThread != null) playThread.interrupt();
         if (engine != null) engine.close();
         if (currentView != null) {
             try { windowManager.removeView(currentView); } catch (Exception ignored) { }
