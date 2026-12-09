@@ -51,6 +51,17 @@ def split_for_group(group_id: str) -> str:
     return "test"
 
 
+def visual_cell_for_square(square: str, white_at_bottom: bool) -> tuple[int, int]:
+    """Return (visual_column, visual_row) for canonical square a8..h1."""
+    if square not in SQUARE_ORDER:
+        raise ValueError(f"Invalid chess square: {square!r}")
+    canonical_row = 8 - int(square[1])
+    canonical_column = ord(square[0]) - ord("a")
+    if white_at_bottom:
+        return canonical_column, canonical_row
+    return 7 - canonical_column, 7 - canonical_row
+
+
 def load_root(path: Path) -> list[dict[str, Any]]:
     data = json.loads(path.read_text(encoding="utf-8"))
     if isinstance(data, list):
@@ -207,9 +218,9 @@ def prepare_one(
         raise ValueError(f"{image_id}: only verified standard_8x8 boards can enter this classifier.")
     if annotation.get("frame_state", "stable") != "stable":
         raise ValueError(f"{image_id}: transitional frames cannot be training board samples.")
-    white_at_bottom = annotation.get("white_at_bottom", True)
+    white_at_bottom = annotation.get("white_at_bottom")
     if not isinstance(white_at_bottom, bool):
-        raise ValueError(f"{image_id}: white_at_bottom must be true or false.")
+        raise ValueError(f"{image_id}: white_at_bottom must be explicitly true or false.")
 
     image_path = (annotation_dir / image_rel).resolve()
     if not image_path.is_file():
@@ -252,12 +263,7 @@ def prepare_one(
             counts[split]["rejected_uncertain"] += 1
             continue
 
-        canonical_row = 8 - int(square[1])
-        canonical_column = ord(square[0]) - ord("a")
-        if white_at_bottom:
-            visual_row, visual_column = canonical_row, canonical_column
-        else:
-            visual_row, visual_column = 7 - canonical_row, 7 - canonical_column
+        visual_column, visual_row = visual_cell_for_square(square, white_at_bottom)
 
         x0 = visual_column * square_size + margin
         y0 = visual_row * square_size + margin
