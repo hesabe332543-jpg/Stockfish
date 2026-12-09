@@ -42,8 +42,13 @@ jobs:
             ABI="${TARGET##*:}"
             echo "Building Stockfish for $ABI ($ARCH)"
             make clean
-            make -j2 build ARCH="$ARCH" COMP=ndk
-            make strip ARCH="$ARCH" COMP=ndk
+            if [ "$ARCH" = "armv8" ]; then
+              COMPILER="aarch64-linux-android28-clang++"
+            else
+              COMPILER="armv7a-linux-androideabi28-clang++"
+            fi
+            make -j2 build ARCH="$ARCH" COMP=ndk COMPCXX="$COMPILER"
+            make strip ARCH="$ARCH" COMP=ndk COMPCXX="$COMPILER"
             test -x ./stockfish
             mkdir -p "../android-assistant/app/src/main/assets/engine/$ABI"
             install -m 755 ./stockfish "../android-assistant/app/src/main/assets/engine/$ABI/stockfish"
