@@ -49,6 +49,7 @@ public final class StockfishEngine implements AutoCloseable {
     }
 
     private final BlockingQueue<String> lines = new LinkedBlockingQueue<>();
+    private final Object searchLock = new Object();
     private volatile Process process;
     private volatile BufferedWriter writer;
     private volatile Thread readerThread;
@@ -215,7 +216,8 @@ public final class StockfishEngine implements AutoCloseable {
     }
 
     /** Searches one verified FEN and returns the first legal UCI bestmove token. */
-    public synchronized String bestMove(String fen) throws IOException {
+    public String bestMove(String fen) throws IOException {
+        synchronized (searchLock) {
         if (!isRunning()) throw new IOException("ابدأ محرك Stockfish أولاً.");
         if (fen == null || fen.trim().isEmpty()) throw new IOException("وضعية الشطرنج غير معروفة.");
         if (fen.indexOf('\n') >= 0 || fen.indexOf('\r') >= 0) {
@@ -237,6 +239,7 @@ public final class StockfishEngine implements AutoCloseable {
             }
         }
         throw new IOException("لم يُرجع محرك الشطرنج نقلة.");
+        }
     }
 
     public boolean isRunning() {
@@ -247,7 +250,7 @@ public final class StockfishEngine implements AutoCloseable {
     public String getSelectedAbi() { return selectedAbi; }
     public Strength getStrength() { return strength; }
 
-    public synchronized void stopSearch() {
+    public void stopSearch() {
         try {
             if (isRunning()) send("stop");
         } catch (IOException ignored) {
