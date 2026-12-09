@@ -12,7 +12,7 @@ public final class BoardVision {
     private static final Object FEN_LOCK = new Object();
     private static final long FEATURE_INTERVAL_MS = 900;
     private static final long CLASSIFICATION_INTERVAL_MS = 2800;
-    private static final int CLASSIFIER_PATCH_SIZE = 64;
+    private static final int CLASSIFIER_PATCH_SIZE = 96;
 
     private static volatile String currentFen;
     private static volatile long fenReadAt;
@@ -60,19 +60,14 @@ public final class BoardVision {
         }
 
         PieceClassifier.Prediction[] predictions = new PieceClassifier.Prediction[64];
-        boolean whiteAtBottom = BoardGeometry.isWhiteAtBottom(context);
         try {
-            // Prediction array order is canonical FEN order: a8, b8, ... h1.
-            // Convert each canonical square to the screen cell selected by calibration.
+            // Pass canonical cells a8, b8, ... h1. BoardFrameAnalyzer alone
+            // converts each cell to its visible location, exactly once.
             for (int index = 0; index < 64; index++) {
-                String square = "" + (char) ('a' + (index % 8)) + (8 - index / 8);
-                int[] visualCell = BoardPerspective.visualCellForSquare(square, whiteAtBottom);
-                if (visualCell == null) {
-                    recognizedBoard = null;
-                    return;
-                }
+                int canonicalColumn = index % 8;
+                int canonicalRow = index / 8;
                 Bitmap patch = BoardFrameAnalyzer.extractSquarePatch(
-                        context, frame, visualCell[0], visualCell[1], CLASSIFIER_PATCH_SIZE);
+                        context, frame, canonicalColumn, canonicalRow, CLASSIFIER_PATCH_SIZE);
                 if (patch == null) {
                     recognizedBoard = null;
                     return;
