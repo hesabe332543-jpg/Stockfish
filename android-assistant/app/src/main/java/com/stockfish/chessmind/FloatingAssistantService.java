@@ -17,7 +17,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.io.IOException;
 
-/** Movable Arabic overlay: expand, collapse to bubble, resize, analyse and stop. */
+/** Arabic floating controller and guarded one-side automatic chess player. */
 public class FloatingAssistantService extends Service {
     private static final String CHANNEL_ID = "chess_assistant_overlay";
     private static final int NOTIFICATION_ID = 4200;
@@ -30,7 +30,10 @@ public class FloatingAssistantService extends Service {
     private boolean compact = false;
     private StockfishEngine engine;
     private StockfishEngine.Strength strength = StockfishEngine.Strength.MEDIUM;
+    private volatile String playerSide = "w";
+    private volatile boolean autoPlay;
     private volatile boolean analysisRunning;
+    private Thread playThread;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -118,9 +121,12 @@ public class FloatingAssistantService extends Service {
 
             addButton(panel, "تحليل الرقعة", this::analyseCurrentPosition);
             if (!compact) {
+                addButton(panel, "ألعب بالأبيض", () -> setPlayerSide("w"));
+                addButton(panel, "ألعب بالأسود", () -> setPlayerSide("b"));
                 addButton(panel, "قوة العقل: خفيف", () -> setStrength(StockfishEngine.Strength.LIGHT));
                 addButton(panel, "قوة العقل: متوسط", () -> setStrength(StockfishEngine.Strength.MEDIUM));
                 addButton(panel, "قوة العقل: قوي", () -> setStrength(StockfishEngine.Strength.STRONG));
+                addButton(panel, "معايرة حدود الرقعة", this::calibrateBoard);
                 addButton(panel, "العب بدلاً مني", this::startAutomaticPlay);
                 addButton(panel, "إيقاف التفكير واللعب", this::stopThinkingAndCapture);
                 addButton(panel, "السماح بقراءة شاشة اللعبة", this::requestScreenCapture);
@@ -156,7 +162,11 @@ public class FloatingAssistantService extends Service {
                 ? "إمكانية الوصول: مفعّلة" : "إمكانية الوصول: غير مفعّلة";
         String board = BoardVision.isBoardPositionVerified()
                 ? "وضعية الرقعة: مقروءة" : "وضعية الرقعة: غير معروفة";
-        return accessibility + "\n" + board + "\nالعقل: " + strength.arabicName;
+        String calibration = BoardGeometry.isCalibrated(this)
+                ? "إحداثيات الرقعة: جاهزة" : "إحداثيات الرقعة: تحتاج معايرة";
+        return accessibility + "\n" + board + "\n" + calibration
+                + "\nلونك: " + ("w".equals(playerSide) ? "الأبيض" : "الأسود")
+                + "  |  العقل: " + strength.arabicName;
     }
 
     private void addButton(LinearLayout panel, String label, Runnable action) {
@@ -235,6 +245,12 @@ public class FloatingAssistantService extends Service {
         });
     }
 
+    private void setPlayerSide(String side) {
+        playerSide = side;
+        showStatus("تم اختيار اللعب بالأ" + ("w".equals(side) ? "بيض" : "سود"));
+        if (expanded) render();
+    }
+
     private void setStrength(StockfishEngine.Strength value) {
         strength = value;
         if (engine != null && engine.isRunning()) {
@@ -254,7 +270,7 @@ public class FloatingAssistantService extends Service {
     private void analyseCurrentPosition() {
         String fen = BoardVision.getCurrentFen();
         if (fen == null) {
-            showStatus("لم أستطع قراءة وضعية الشطرنج من معلومات اللعبة. لن أخمّن أماكن القطع أو أرسل ضغطات.");
+            showStatus("اللعبة لم تكشف وضعية الرقعة لخدمة إمكانية الوصول. لم أخمّن القطع.");
             return;
         }
         if (analysisRunning) {
@@ -268,7 +284,7 @@ public class FloatingAssistantService extends Service {
                 if (!engine.isRunning()) engine.start(getApplicationContext());
                 engine.setStrength(strength);
                 String move = engine.bestMove(fen);
-                showStatus("أفضل نقلة وجدها العقل: " + move);
+                showStatus("أفضل نقلة: " + move);
             } catch (Exception error) {
                 showStatus("تعذر التحليل: " + error.getMessage());
             } finally {
@@ -277,30 +293,119 @@ public class FloatingAssistantService extends Service {
         }, "ChessMind-Analysis").start();
     }
 
+    private void calibrateBoard() {
+        Intent intent = new Intent(this, BoardCalibrationActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
+    }
+
     private void startAutomaticPlay() {
-        String fen = BoardVision.getCurrentFen();
-        if (fen == null) {
-            showStatus("اللعب التلقائي متوقف بأمان: هذه اللعبة لم تكشف وضعية الرقعة بعد.");
+        if (autoPlay) {
+            showStatus("اللعب التلقائي يعمل بالفعل.");
             return;
         }
         if (!ChessAccessibilityService.isEnabledForThisApp()) {
-            showStatus("فعّل خدمة إمكانية الوصول أولاً. لم يتم إرسال أي ضغطات.");
+            showStatus("فعّل خدمة إمكانية الوصول أولاً.");
             return;
         }
-        showStatus("تم التعرف على FEN، لكن تحديد إحداثيات مربعات هذه اللعبة لم يُعاير بعد؛ لن أنفذ نقلة عشوائية.");
+        if (!BoardGeometry.isCalibrated(this)) {
+            showStatus("عاير حدود الرقعة أولاً من زر معايرة حدود الرقعة.");
+            return;
+        }
+        if (BoardVision.getCurrentFen() == null) {
+            showStatus("لا توجد وضعية FEN حديثة من اللعبة؛ لن أبدأ الضغط.");
+            return;
+        }
+        autoPlay = true;
+        playThread = new Thread(this::runAutomaticPlay, "ChessMind-AutoPlay");
+        playThread.start();
+        showStatus("بدأ المساعد. سيلعب فقط في دور اللون الذي اخترته.");
+    }
+
+    private void runAutomaticPlay() {
+        boolean endedNormally = false;
+        try {
+            if (!engine.isRunning()) engine.start(getApplicationContext());
+            engine.setStrength(strength);
+
+            while (autoPlay && !Thread.currentThread().isInterrupted()) {
+                String fen = BoardVision.getCurrentFen();
+                if (fen == null) {
+                    showStatus("أنتظر ظهور وضعية الرقعة في معلومات اللعبة...");
+                    break;
+                }
+
+                String[] fields = fen.trim().split("\\s+");
+                if (fields.length < 2) {
+                    showStatus("صيغة وضعية الرقعة غير مكتملة. أوقفت اللعب.");
+                    break;
+                }
+
+                if (!playerSide.equals(fields[1])) {
+                    showStatus("أنتظر دور " + ("w".equals(playerSide) ? "الأبيض" : "الأسود") + "...");
+                    String next = BoardVision.waitForDifferentFen(fen, 45000);
+                    if (next == null) {
+                        showStatus("لم تتغير وضعية اللعبة خلال الانتظار؛ أوقفت اللعب بأمان.");
+                        break;
+                    }
+                    continue;
+                }
+
+                String move = engine.bestMove(fen);
+                if (move == null || !move.matches("[a-h][1-8][a-h][1-8][qrbn]?")) {
+                    showStatus("أعاد العقل نقلة غير مفهومة. أوقفت التنفيذ.");
+                    break;
+                }
+                if (move.length() == 5) {
+                    showStatus("هذه نقلة ترقية؛ اختر قطعة الترقية يدوياً ثم أعد التشغيل.");
+                    break;
+                }
+
+                float[] from = BoardGeometry.centerForSquare(this, move.substring(0, 2));
+                float[] to = BoardGeometry.centerForSquare(this, move.substring(2, 4));
+                if (from == null || to == null) {
+                    showStatus("معايرة الرقعة غير صالحة لهذه الشاشة.");
+                    break;
+                }
+                if (!ChessAccessibilityService.tapAndWait(from[0], from[1], 3000)) {
+                    showStatus("تعذر الضغط على مربع البداية. تحقق من إمكانية الوصول.");
+                    break;
+                }
+                Thread.sleep(180);
+                if (!autoPlay) break;
+                if (!ChessAccessibilityService.tapAndWait(to[0], to[1], 3000)) {
+                    showStatus("تعذر الضغط على مربع الوصول. أوقفت اللعب.");
+                    break;
+                }
+
+                showStatus("نفذت النقلة " + move + ". أنتظر تحديث اللعبة...");
+                String nextFen = BoardVision.waitForDifferentFen(fen, 12000);
+                if (nextFen == null) {
+                    showStatus("لم تؤكد اللعبة تغير الوضعية بعد الضغط؛ أوقفت اللعب لتجنب نقلة خاطئة.");
+                    break;
+                }
+            }
+            endedNormally = true;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } catch (Exception error) {
+            showStatus("توقف اللعب: " + error.getMessage());
+        } finally {
+            autoPlay = false;
+            if (endedNormally) showStatus("توقف التشغيل التلقائي.");
+        }
     }
 
     private void stopThinkingAndCapture() {
+        autoPlay = false;
         if (engine != null) {
             engine.stopSearch();
             engine.close();
         }
-        Intent stopCapture = new Intent(this, ScreenCaptureService.class);
-        stopCapture.setAction(ScreenCaptureService.ACTION_STOP);
-        startService(stopCapture);
+        stopService(new Intent(this, ScreenCaptureService.class));
         BoardVision.clearPosition();
         analysisRunning = false;
-        showStatus("تم إيقاف التفكير والتقاط الشاشة.");
+        showStatus("تم إيقاف التفكير واللعب والتقاط الشاشة.");
     }
 
     private void requestScreenCapture() {
@@ -323,6 +428,7 @@ public class FloatingAssistantService extends Service {
     }
 
     @Override public void onDestroy() {
+        autoPlay = false;
         if (engine != null) engine.close();
         if (currentView != null) {
             try { windowManager.removeView(currentView); } catch (Exception ignored) { }
