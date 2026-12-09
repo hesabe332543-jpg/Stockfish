@@ -308,13 +308,30 @@ public class FloatingAssistantService extends Service {
                 }
                 engine.setStrength(strength);
                 String move = engine.bestMove(fen);
-                showStatus("أفضل نقلة: " + move);
+                showStatus("أفضل نقلة حسب Stockfish: " + move.substring(0, 2)
+                        + " إلى " + move.substring(2, 4));
             } catch (Exception error) {
                 showStatus("تعذر التحليل: " + error.getMessage());
             } finally {
                 analysisRunning = false;
             }
         }, "ChessMind-Analysis").start();
+    }
+
+    private void inspectVisionFrame() {
+        BoardFrameAnalyzer.Snapshot snapshot = BoardVision.getVisualSnapshot();
+        if (snapshot == null) {
+            if (BoardVision.getLastFrameAt() == 0) {
+                showStatus("لم تصل صورة شاشة بعد. اسمح بالتقاط الشاشة أولاً ثم اعرض لعبة الشطرنج.");
+            } else if (!BoardGeometry.isCalibrated(this)) {
+                showStatus("وصلت صورة الشاشة، لكن عاير زوايا الرقعة الأربع أولاً.");
+            } else {
+                showStatus("لم تكتمل عينة الصورة. أعد تشغيل التقاط الشاشة وتأكد من ظهور الرقعة.");
+            }
+            return;
+        }
+        showStatus("تم تحليل مظهر " + snapshot.getSquareCount()
+                + " مربعاً. هذه خصائص بصرية أولية فقط؛ لم يتم تحديد نوع القطع أو إنشاء FEN من الصورة.");
     }
 
     private void calibrateBoard() {
