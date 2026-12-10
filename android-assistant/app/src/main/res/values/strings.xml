@@ -1,4 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">نَبْراس — Nibras Chess AI</string>
-    <string name="accessibility_description">يسمح لمساعد الشطرنج بتنفيذ النقرات التي تطلبها أنت داخل لعبة الشطرنج بعد تفعيل الخدمة.</string>
+    <string name="app_name">نِبراس — مساعد الشطرنج</string>
+    <string name="app_short_name">نِبراس</string>
+    <string name="app_tagline">مساعد الشطرنج الذكي</string>
+    <string name="accessibility_service_name">خدمة نِبراس للشطرنج</string>
+    <string name="accessibility_description">تقرأ معلومات الشطرنج التي تعرضها اللعبة، وتنفذ نقرات أو سحباً داخل اللعبة عند تشغيلك لهذه الميزة. لا تعمل إلا بعد تفعيلها صراحة من إعدادات إمكانية الوصول.</string>
 </resources>

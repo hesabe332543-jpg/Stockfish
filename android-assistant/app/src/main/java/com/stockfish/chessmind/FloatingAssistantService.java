@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Intent;
 import android.graphics.PixelFormat;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.IBinder;
 import android.view.Gravity;
@@ -14,6 +15,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import java.io.IOException;
 
@@ -21,6 +23,9 @@ import java.io.IOException;
 public class FloatingAssistantService extends Service {
     private static final String CHANNEL_ID = "chess_assistant_overlay";
     private static final int NOTIFICATION_ID = 4200;
+    private static final int PANEL = 0xF0182235;
+    private static final int PANEL_INNER = 0xFF243751;
+    private static final int GOLD = 0xFFD9B56D;
 
     private WindowManager windowManager;
     private WindowManager.LayoutParams params;
@@ -43,9 +48,9 @@ public class FloatingAssistantService extends Service {
                 ? new Notification.Builder(this, CHANNEL_ID)
                 : new Notification.Builder(this);
         startForeground(NOTIFICATION_ID, builder
-                .setSmallIcon(android.R.drawable.ic_menu_manage)
-                .setContentTitle("نَبْراس")
-                .setContentText("النافذة العائمة جاهزة")
+                .setSmallIcon(android.R.drawable.ic_menu_info_details)
+                .setContentTitle("نِبراس")
+                .setContentText("المساعد العائم جاهز")
                 .setOngoing(true)
                 .build());
 
@@ -58,7 +63,8 @@ public class FloatingAssistantService extends Service {
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID, "نَبْراس", NotificationManager.IMPORTANCE_LOW);
+                    CHANNEL_ID, "نِبراس", NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription("إشعار تشغيل واجهة نِبراس العائمة.");
             ((NotificationManager) getSystemService(NOTIFICATION_SERVICE))
                     .createNotificationChannel(channel);
         }
@@ -74,7 +80,7 @@ public class FloatingAssistantService extends Service {
                 PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | Gravity.LEFT;
         p.x = 14;
-        p.y = 190;
+        p.y = 150;
         return p;
     }
 
@@ -86,42 +92,56 @@ public class FloatingAssistantService extends Service {
 
         if (!expanded) {
             TextView bubble = new TextView(this);
-            bubble.setText("♟");
+            bubble.setText("♞");
             bubble.setTextSize(25);
-            bubble.setTextColor(0xFFFFFFFF);
+            bubble.setTextColor(0xFF14243A);
             bubble.setGravity(Gravity.CENTER);
-            bubble.setBackgroundColor(0xEE1769AA);
-            bubble.setPadding(18, 12, 18, 12);
+            bubble.setBackground(roundRect(GOLD, 0xFFF1D79C, 30));
+            bubble.setPadding(dp(17), dp(12), dp(17), dp(12));
             bubble.setElevation(dp(8));
             installBubbleTouch(bubble);
             currentView = bubble;
         } else {
+            ScrollView scroll = new ScrollView(this);
+            scroll.setFillViewport(false);
+            scroll.setVerticalScrollBarEnabled(false);
+            scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+
             LinearLayout panel = new LinearLayout(this);
             panel.setOrientation(LinearLayout.VERTICAL);
-            panel.setPadding(dp(8), dp(8), dp(8), dp(8));
-            panel.setBackgroundColor(0xF0182235);
-            panel.setElevation(dp(8));
+            panel.setPadding(dp(10), dp(10), dp(10), dp(10));
+            panel.setBackground(roundRect(PANEL, 0xFF53657C, 18));
+            panel.setElevation(dp(10));
             panel.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            int width = compact ? dp(170) : dp(245);
-            panel.setLayoutParams(new LinearLayout.LayoutParams(width, -2));
+
+            int width = compact ? dp(185) : dp(265);
+            scroll.addView(panel, new ScrollView.LayoutParams(width, -2));
 
             TextView header = new TextView(this);
-            header.setText("♟  نَبْراس     ⠿");
+            header.setText("♞  نِبراس   •   اسحب للتحريك");
             header.setTextColor(0xFFFFFFFF);
-            header.setTextSize(16);
-            header.setPadding(dp(10), dp(12), dp(10), dp(12));
-            panel.addView(header);
+            header.setTextSize(15);
+            header.setTypeface(null, android.graphics.Typeface.BOLD);
+            header.setPadding(dp(10), dp(13), dp(10), dp(13));
+            header.setBackground(roundRect(0xFF2C405B, 0xFF53657C, 12));
+            panel.addView(header, fullWidth());
             installHeaderDrag(header);
 
             statusView = new TextView(this);
             statusView.setText(statusText());
-            statusView.setTextColor(0xFFDAE7F5);
+            statusView.setTextColor(0xFFE3EAF2);
             statusView.setTextSize(12);
-            statusView.setPadding(dp(8), dp(5), dp(8), dp(7));
-            panel.addView(statusView);
+            statusView.setLineSpacing(dp(2), 1.0f);
+            statusView.setPadding(dp(11), dp(10), dp(11), dp(10));
+            statusView.setBackground(roundRect(PANEL_INNER, 0xFF43566E, 12));
+            LinearLayout.LayoutParams statusParams = fullWidth();
+            statusParams.setMargins(0, dp(8), 0, dp(8));
+            panel.addView(statusView, statusParams);
 
-            addButton(panel, "تحليل الرقعة", this::analyseCurrentPosition);
+            addSectionTitle(panel, "التحليل والاقتراحات");
+            addButton(panel, "تحليل الوضعية الحالية", this::analyseCurrentPosition);
             if (!compact) {
+                addSectionTitle(panel, "إعدادات اللعب");
                 addButton(panel, "ألعب بالأبيض", () -> setPlayerSide("w"));
                 addButton(panel, "ألعب بالأسود", () -> setPlayerSide("b"));
                 addButton(panel, "قوة العقل: خفيف", () -> setStrength(StockfishEngine.Strength.LIGHT));
@@ -129,14 +149,16 @@ public class FloatingAssistantService extends Service {
                 addButton(panel, "قوة العقل: قوي", () -> setStrength(StockfishEngine.Strength.STRONG));
                 addButton(panel, dragMoves ? "طريقة الحركة: سحب" : "طريقة الحركة: ضغطتان",
                         this::toggleMoveMethod);
+                addSectionTitle(panel, "الرقعة والرؤية");
                 addButton(panel, "معايرة زوايا الرقعة الأربع", this::calibrateBoard);
                 addButton(panel, "فحص إطار الرؤية", this::inspectVisionFrame);
-                addButton(panel, "العب بدلاً مني", this::startAutomaticPlay);
-                addButton(panel, "إيقاف التفكير واللعب", this::stopThinkingAndCapture);
                 addButton(panel, "السماح بالتقاط شاشة اللعبة", this::requestScreenCapture);
                 addButton(panel, "إعدادات إمكانية الوصول", () ->
                         startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+                addSectionTitle(panel, "التحكم");
+                addButton(panel, "العب بدلاً مني", this::startAutomaticPlay);
+                addButton(panel, "إيقاف التفكير واللعب", this::stopThinkingAndCapture);
             }
             addButton(panel, compact ? "تكبير الواجهة" : "تصغير الواجهة", () -> {
                 compact = !compact;
@@ -147,7 +169,15 @@ public class FloatingAssistantService extends Service {
                 render();
             });
             addButton(panel, "إغلاق المساعد", this::stopSelf);
-            currentView = panel;
+            currentView = scroll;
+            int screenHeight = getResources().getDisplayMetrics().heightPixels;
+            params.width = width;
+            params.height = Math.min(dp(compact ? 300 : 560), Math.max(dp(220), screenHeight - dp(90)));
+        }
+
+        if (!expanded) {
+            params.width = WindowManager.LayoutParams.WRAP_CONTENT;
+            params.height = WindowManager.LayoutParams.WRAP_CONTENT;
         }
 
         if (currentView.getParent() == null) {
@@ -176,11 +206,11 @@ public class FloatingAssistantService extends Service {
         RecognizedBoard recognized = BoardVision.getRecognizedBoard();
         String classifier;
         if (!BoardVision.isClassifierAvailable()) {
-            classifier = BoardVision.getClassifierStatus();
+            classifier = "الرؤية اختيارية: " + BoardVision.getClassifierStatus();
         } else if (recognized != null) {
             classifier = "الرؤية: 64 مربعاً، الثقة " + Math.round(recognized.meanConfidence * 100) + "%";
         } else {
-            classifier = "الرؤية: النموذج يعمل وينتظر وضعية مؤكدة";
+            classifier = "الرؤية: النموذج محمّل وينتظر وضعية مؤكدة";
         }
         return accessibility + "\n" + board + "\n" + calibration
                 + "\n" + engineState + "\n" + samples + "\n" + classifier
@@ -189,13 +219,44 @@ public class FloatingAssistantService extends Service {
                 + "  |  العقل: " + strength.arabicName;
     }
 
+    private void addSectionTitle(LinearLayout panel, String label) {
+        TextView title = new TextView(this);
+        title.setText(label);
+        title.setTextColor(GOLD);
+        title.setTextSize(12);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title.setPadding(dp(5), dp(8), dp(5), dp(4));
+        panel.addView(title, fullWidth());
+    }
+
     private void addButton(LinearLayout panel, String label, Runnable action) {
         Button button = new Button(this);
         button.setText(label);
         button.setTextSize(12);
         button.setAllCaps(false);
+        button.setTextColor(label.contains("تحليل") ? 0xFF14243A : 0xFFF0F3F7);
+        button.setPadding(dp(8), dp(5), dp(8), dp(5));
+        button.setMinHeight(dp(42));
+        int background = label.contains("تحليل") ? GOLD
+                : label.contains("إيقاف") ? 0xFF7A3F46 : 0xFF2B405B;
+        int border = label.contains("تحليل") ? 0xFFEAD19A : 0xFF53657C;
+        button.setBackground(roundRect(background, border, 11));
         button.setOnClickListener(v -> action.run());
-        panel.addView(button, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams lp = fullWidth();
+        lp.setMargins(0, dp(3), 0, dp(3));
+        panel.addView(button, lp);
+    }
+
+    private LinearLayout.LayoutParams fullWidth() {
+        return new LinearLayout.LayoutParams(-1, -2);
+    }
+
+    private GradientDrawable roundRect(int fill, int stroke, int radiusDp) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(fill);
+        drawable.setCornerRadius(dp(radiusDp));
+        if (stroke != 0) drawable.setStroke(dp(1), stroke);
+        return drawable;
     }
 
     private void installHeaderDrag(View header) {
@@ -281,10 +342,8 @@ public class FloatingAssistantService extends Service {
         strength = value;
         if (engine != null && engine.isRunning()) {
             try {
-                // setStrength waits for the current UCI search to finish; do not
-                // abort a move that the automatic player is already about to play.
                 engine.setStrength(strength);
-                showStatus("تم تغيير قوة العقل إلى " + strength.arabicName);
+                showStatus("تم تغيير القوة إلى " + strength.arabicName);
             } catch (IOException error) {
                 showStatus("تعذر تغيير القوة: " + error.getMessage());
             }
@@ -414,13 +473,11 @@ public class FloatingAssistantService extends Service {
                     showStatus("أنتظر ظهور وضعية الرقعة في معلومات اللعبة...");
                     break;
                 }
-
                 String[] fields = fen.trim().split("\\s+");
                 if (fields.length < 2) {
                     showStatus("صيغة وضعية الرقعة غير مكتملة. أوقفت اللعب.");
                     break;
                 }
-
                 if (!playerSide.equals(fields[1])) {
                     showStatus("أنتظر دور " + ("w".equals(playerSide) ? "الأبيض" : "الأسود") + "...");
                     String next = BoardVision.waitForDifferentFen(fen, 45000);
@@ -430,7 +487,6 @@ public class FloatingAssistantService extends Service {
                     }
                     continue;
                 }
-
                 if (!BoardVision.waitForVisualConfirmation(fen, 8000)) {
                     showStatus("لم تتأكد الرؤية من القطع الـ64؛ لن ألمس الشاشة.");
                     break;
@@ -464,7 +520,6 @@ public class FloatingAssistantService extends Service {
                     showStatus("هذه نقلة ترقية؛ اختر قطعة الترقية يدوياً ثم أعد التشغيل.");
                     break;
                 }
-
                 float[] from = BoardGeometry.centerForSquare(this, move.substring(0, 2));
                 float[] to = BoardGeometry.centerForSquare(this, move.substring(2, 4));
                 if (from == null || to == null) {
@@ -489,7 +544,6 @@ public class FloatingAssistantService extends Service {
                         break;
                     }
                 }
-
                 showStatus("نفذت النقلة " + move + ". أنتظر تحديث اللعبة...");
                 String nextFen = BoardVision.waitForDifferentFen(fen, 12000);
                 if (nextFen == null) {

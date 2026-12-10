@@ -1,4 +1,4 @@
-# ChessMind Assistant — QA status
+# Nibras Chess Assistant — QA status
 
 Updated during development on branch `android-floating-chess-assistant`.
 
@@ -27,7 +27,6 @@ Updated during development on branch `android-floating-chess-assistant`.
 
 ## What is not complete
 
-- The supplied photographs are reference examples, not a pixel-labeled gameplay dataset. The starting-board references have hand-assigned square labels, but no source image crops are available in the repository and there are not enough varied samples per class to train a useful general model.
 - No `piece-classifier.tflite` file has been trained or added to app assets.
 - The Android classifier adapter is optional and reports that the model is not installed until a valid model asset exists.
 - The first classifier target is standard square-grid chess. Custom candy/fantasy units require game-specific mapping and data; hexagonal boards or non-standard rules require a separate rules engine.
@@ -48,14 +47,23 @@ Updated during development on branch `android-floating-chess-assistant`.
 
 An earlier Actions run failed at Java compilation because `ScreenCaptureService` was missing from that older commit. The service file is present in the current development branch, and the Android build workflow is manual-only. This does not prove that the current branch compiles successfully.
 
-## Release gate
+## Current release gate
 
 Do not generate or distribute an APK until:
 1. Source review is completed and any obvious defects are corrected.
 2. Java unit tests pass.
-3. The model is trained on enough real, accurately labeled gameplay screenshots and passes a held-out test set.
-4. The engine and matching NNUE assets are built and verified for supported ARM ABIs.
-5. The Android APK compiles with both the engine assets and reviewed model.
-6. The app is installed and exercised on Android 9 with memory, CPU, capture, permissions, and battery behavior checked.
+3. The engine and matching NNUE assets are built and verified for supported ARM ABIs.
+4. The Android APK compiles and its engine assets are confirmed.
+5. The app is installed and exercised on Android 9 with memory, CPU, capture, permissions, and battery behavior checked.
+6. A trained vision model is independently reviewed and passes a held-out test set before being added.
 7. Vision is tested on supported real games, including occlusion and perspective cases, with uncertain detections rejected.
 8. Touch coordinates, promotion/undo/side-to-move behavior, and post-move confirmation are verified in supported games.
+
+## UI and architecture update — 10 December 2026
+
+- Reworked the Arabic home screen into a permission/status dashboard and separated launching the floating assistant from requesting screen capture.
+- Reorganized the floating panel into scrollable sections for analysis, playing settings, vision, and controls; this is intended to fit smaller screens better.
+- Added a new vector launcher icon, an adaptive icon for Android 8+, and a legacy mipmap icon resource.
+- Updated the app name, accessibility-service label, and Arabic in-app description.
+- Kept piece recognition as an optional future module. The app's FEN-based path remains separate and does not require a trained image model.
+- No APK build or Android tests were run. The source changes still require compilation and device testing.
