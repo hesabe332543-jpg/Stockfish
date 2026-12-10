@@ -340,13 +340,17 @@ public class FloatingAssistantService extends Service {
 
     private void setStrength(StockfishEngine.Strength value) {
         strength = value;
-        if (engine != null && engine.isRunning()) {
-            try {
-                engine.setStrength(strength);
-                showStatus("تم تغيير القوة إلى " + strength.arabicName);
-            } catch (IOException error) {
-                showStatus("تعذر تغيير القوة: " + error.getMessage());
-            }
+        StockfishEngine activeEngine = engine;
+        if (activeEngine != null && activeEngine.isRunning()) {
+            showStatus("سيتم تطبيق مستوى " + strength.arabicName + " دون إيقاف الواجهة.");
+            new Thread(() -> {
+                try {
+                    activeEngine.setStrength(value);
+                    showStatus("تم تطبيق مستوى " + value.arabicName);
+                } catch (IOException error) {
+                    showStatus("تعذر تغيير القوة: " + error.getMessage());
+                }
+            }, "Nibras-Strength").start();
         } else {
             showStatus("تم اختيار مستوى " + strength.arabicName + " وسيُطبّق عند تشغيل العقل.");
         }
