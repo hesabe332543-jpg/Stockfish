@@ -15,6 +15,8 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.io.IOException;
+import java.io.InputStream;
 
 /** Arabic dashboard for Nibras. Permissions are requested only when the user starts a feature. */
 public class MainActivity extends Activity {
@@ -30,6 +32,8 @@ public class MainActivity extends Activity {
 
     private TextView overlayStatus;
     private TextView accessibilityStatus;
+    private TextView engineStatus;
+    private TextView visionStatus;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -64,7 +68,7 @@ public class MainActivity extends Activity {
         TextView tagline = text("مساعد الشطرنج الذكي", 17, GOLD, true);
         tagline.setPadding(0, dp(4), 0, 0);
         hero.addView(tagline, fullWidth());
-        TextView intro = text("حلّل وضعيات الشطرنج بعقل Stockfish محلي، واستخدم الواجهة العائمة عندما تكون اللعبة مدعومة.", 14,
+        TextView intro = text("واجهة عربية لمساعد شطرنج محلي. تحليل Stockfish يتاح بعد تضمين ملفاته المتوافقة، ويمكن استخدام النافذة العائمة عندما تكون اللعبة مدعومة.", 14,
                 0xFFE3EAF2, false);
         intro.setPadding(0, dp(14), 0, 0);
         intro.setLineSpacing(dp(3), 1.0f);
@@ -74,6 +78,8 @@ public class MainActivity extends Activity {
         LinearLayout setupCard = card(root);
         overlayStatus = addStatusRow(setupCard, "الظهور فوق التطبيقات");
         accessibilityStatus = addStatusRow(setupCard, "خدمة إمكانية الوصول");
+        engineStatus = addStatusRow(setupCard, "ملفات Stockfish وNNUE");
+        visionStatus = addStatusRow(setupCard, "نموذج تمييز القطع");
         addStatusRow(setupCard, "التقاط الشاشة", "يُطلب إذن جديد لكل جلسة");
         TextView permissionHint = text("لن يطلب نِبراس أي صلاحية تلقائياً. فعّل ما تحتاجه فقط، ويمكنك إيقاف الخدمات من إعدادات أندرويد.", 13, MUTED, false);
         permissionHint.setPadding(0, dp(12), 0, 0);
@@ -191,6 +197,51 @@ public class MainActivity extends Activity {
             boolean enabled = isAccessibilityEnabled();
             setStatus(accessibilityStatus, enabled, enabled ? "مفعّلة" : "غير مفعّلة");
         }
+        if (engineStatus != null) {
+            boolean included = hasPackagedEngine();
+            setStatus(engineStatus, included, included ? "الملفات موجودة" : "غير مضمّنة بعد");
+        }
+        if (visionStatus != null) {
+            boolean included = hasVisionModel();
+            setOptionalStatus(visionStatus, included);
+        }
+    }
+
+    private boolean hasPackagedEngine() {
+        try {
+            String[] entries = getAssets().list("engine");
+            if (entries == null) return false;
+            boolean hasNetwork = false;
+            for (String entry : entries) {
+                if (entry.endsWith(".nnue")) hasNetwork = true;
+            }
+            if (!hasNetwork) return false;
+            for (String abi : Build.SUPPORTED_ABIS) {
+                try (InputStream binary = getAssets().open("engine/" + abi + "/stockfish")) {
+                    if (binary.read() >= 0) return true;
+                } catch (IOException ignored) {
+                    // Try the next ABI packaged for this device.
+                }
+            }
+        } catch (IOException ignored) {
+            return false;
+        }
+        return false;
+    }
+
+    private boolean hasVisionModel() {
+        try (InputStream model = getAssets().open("vision/piece-classifier.tflite")) {
+            return model.read() >= 0;
+        } catch (IOException missingModel) {
+            return false;
+        }
+    }
+
+    private void setOptionalStatus(TextView view, boolean installed) {
+        view.setText(installed ? "ملف موجود • يحتاج تحقق" : "إضافة اختيارية لاحقاً");
+        view.setTextColor(installed ? GREEN : MUTED);
+        view.setBackground(rounded(installed ? 0xFFE7F3EC : PAPER,
+                installed ? 0xFFC8E3D2 : 0xFFE3DED2, 20));
     }
 
     private void setStatus(TextView view, boolean good, String label) {

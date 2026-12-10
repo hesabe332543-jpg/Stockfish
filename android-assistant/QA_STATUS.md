@@ -65,5 +65,6 @@ Do not generate or distribute an APK until:
 - Reorganized the floating panel into scrollable sections for analysis, playing settings, vision, and controls; this is intended to fit smaller screens better.
 - Added a new vector launcher icon, an adaptive icon for Android 8+, and a legacy mipmap icon resource.
 - Updated the app name, accessibility-service label, and Arabic in-app description.
+- Added honest home-screen indicators for whether Stockfish/NNUE assets and the optional vision model are actually packaged; an absent vision model is shown as a planned optional feature, not a failure.
 - Kept piece recognition as an optional future module. The app's FEN-based path remains separate and does not require a trained image model.
 - No APK build or Android tests were run. The source changes still require compilation and device testing.
