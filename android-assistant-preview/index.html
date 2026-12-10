@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>نِبراس — معاينة تفاعلية</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--gold:#e7bd67;--muted:#9aabc2;--line:#293952;--light:#e9d5b5;--dark:#718b63}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#233653 0,#0b1220 48%);color:#f4f6fa;font-family:system-ui,-apple-system,"Noto Naskh Arabic",Tahoma,sans-serif;min-height:100vh}
+.wrap{max-width:980px;margin:auto;padding:18px 14px 40px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.brand{display:flex;align-items:center;gap:12px}.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#f3d58e,#b98232);display:grid;place-items:center;color:#172033;font-size:31px;box-shadow:0 8px 25px #0005}.brand h1{font-size:23px;margin:0}.brand p{color:var(--muted);font-size:12px;margin:2px 0 0}.tag{border:1px solid #9a7a42;color:#f0d18d;background:#4a3920aa;padding:7px 10px;border-radius:30px;font-size:11px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:15px}.panel{background:linear-gradient(160deg,#17243aee,#111b2cee);border:1px solid var(--line);border-radius:20px;padding:15px;box-shadow:0 14px 35px #0003}.boardhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.boardhead strong{font-size:15px}.status{font-size:12px;color:var(--gold)}.board{width:min(100%,560px);aspect-ratio:1;margin:auto;display:grid;grid-template-columns:repeat(8,1fr);border:5px solid #b18b4c;border-radius:7px;overflow:hidden;box-shadow:0 10px 25px #0007;direction:ltr;touch-action:manipulation}.sq{display:grid;place-items:center;position:relative;cursor:pointer;user-select:none;min-width:0}.sq.light{background:var(--light)}.sq.dark{background:var(--dark)}.sq.sel{outline:4px solid #e9b949;outline-offset:-4px}.sq.hint:after{content:"";width:23%;height:23%;border-radius:50%;background:#15203377;position:absolute}.piece{font-family:"DejaVu Sans","Noto Sans Symbols 2",serif;font-size:clamp(23px,6.5vw,51px);line-height:1;text-shadow:0 1px 2px #0005;pointer-events:none}.white{color:#fff;text-shadow:0 1px 2px #263044,0 0 1px #172033}.black{color:#172033;text-shadow:0 1px 1px #fff5}.boardfoot{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin:10px 2px 0}.side h2{font-size:16px;margin:0 0 12px}.group{margin-bottom:15px}.group label{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}.choices{display:flex;gap:7px;flex-wrap:wrap}.choice,button{border:1px solid var(--line);background:#1a2940;color:#edf2fa;border-radius:11px;padding:10px 12px;font:inherit;font-size:13px;cursor:pointer}.choice.active{border-color:var(--gold);background:#493a23;color:#ffe2a1}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.actions button{min-height:43px}.primary{background:linear-gradient(135deg,#e8c477,#b98538);border:0;color:#182235;font-weight:800}.stop{border-color:#8a4850;color:#ffb7bd;background:#3a202b}.readout{background:#0c1524;border:1px solid var(--line);border-radius:13px;padding:12px;margin-top:13px;min-height:76px}.readout .small{font-size:11px;color:var(--muted)}.readout strong{display:block;margin-top:5px;font-size:14px;color:#f4d38f}.notice{font-size:11px;line-height:1.8;color:#b7c3d4;background:#101a2a;border:1px dashed #40516a;border-radius:12px;padding:10px;margin-top:12px}.bottom{color:#8293aa;text-align:center;font-size:11px;margin:17px 0 0}.toast{min-height:20px;color:#f0d18d;font-size:12px;margin-top:9px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.side{order:2}.panel{padding:12px}.wrap{padding:13px 10px 30px}.brand h1{font-size:20px}.tag{font-size:10px}.piece{font-size:clamp(23px,8vw,45px)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div class="brand"><div class="logo">♞</div><div><h1>نِبراس</h1><p>مساعد الشطرنج الذكي — معاينة تفاعلية</p></div></div><span class="tag">نسخة تجريبية للمتصفح</span></header>
+<main class="layout">
+<section class="panel">
+ <div class="boardhead"><strong>رقعة الشطرنج</strong><span class="status" id="turn">الدور: الأبيض</span></div>
+ <div class="board" id="board" aria-label="لوحة شطرنج تفاعلية"></div>
+ <div class="boardfoot"><span>اضغط قطعة ثم مربعاً آخر لتحريكها</span><span id="count">32 قطعة</span></div>
+ <div class="toast" id="toast" aria-live="polite">جاهز للتجربة — اختر أي قطعة لتحريكها.</div>
+</section>
+<aside class="panel side">
+ <h2>لوحة التحكم</h2>
+ <div class="group"><label>لون اللاعب</label><div class="choices" id="colorChoices"><button class="choice active" data-color="w">أبيض</button><button class="choice" data-color="b">أسود</button></div></div>
+ <div class="group"><label>قوة المحرك (عرض تجريبي)</label><div class="choices" id="levelChoices"><button class="choice" data-level="خفيف">خفيف</button><button class="choice active" data-level="متوسط">متوسط</button><button class="choice" data-level="قوي">قوي</button></div></div>
+ <div class="group"><label>طريقة اللعب</label><div class="choices" id="modeChoices"><button class="choice active" data-mode="نقرة">نقرتان</button><button class="choice" data-mode="سحب">سحب</button></div></div>
+ <div class="actions">
+  <button class="primary" id="analyze">تحليل الوضعية</button><button id="suggest">اقترح حركة</button>
+  <button id="auto">تشغيل التجربة</button><button class="stop" id="stop">إيقاف</button>
+  <button id="flip">تدوير الرقعة</button><button id="reset">إعادة البداية</button>
+ </div>
+ <div class="readout"><span class="small">نتيجة المعاينة</span><strong id="result">المحرك التجريبي متوقف</strong><span class="small" id="detail">اختر تحليلاً أو اطلب اقتراح حركة.</span></div>
+ <div class="notice">تنبيه: هذه معاينة لواجهة نِبراس وتفاعلاتها فقط. المحرك الحقيقي Stockfish والتعرّف البصري والتحكم بلعبة خارجية غير موصولين بهذه الصفحة بعد. لا تُستخدم نتائجها للعب تنافسي.</div>
+</aside>
+</main>
+<p class="bottom">نِبراس Chess AI · واجهة عربية · لا يحتاج إلى تثبيت</p>
+</div>
+<script>
+const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+const start=[
+'r','n','b','q','k','b','n','r',
+'p','p','p','p','p','p','p','p',
+'','','','','','','','',
+'','','','','','','','',
+'','','','','','','','',
+'','','','','','','','',
+'P','P','P','P','P','P','P','P',
+'R','N','B','Q','K','B','N','R'];
+let board=[...start],selected=-1,flipped=false,player='w',level='متوسط',mode='نقرة',running=false,autoTimer=null,moveNo=0;
+const el=id=>document.getElementById(id);
+function draw(){const root=el('board');root.innerHTML='';let order=Array.from({length:64},(_,i)=>i);if(flipped)order.reverse();order.forEach(i=>{const r=Math.floor(i/8),c=i%8,s=document.createElement('div');s.className='sq '+((r+c)%2?'dark':'light');if(i===selected)s.classList.add('sel');if(selected>=0&&i!==selected&&!board[i])s.classList.add('hint');s.dataset.i=i;const p=board[i];if(p){const span=document.createElement('span');span.className='piece '+(p===p.toUpperCase()?'white':'black');span.textContent=glyph[p];s.appendChild(span)}s.addEventListener('click',()=>tap(i));root.appendChild(s)});el('count').textContent=board.filter(Boolean).length+' قطعة';el('turn').textContent='الدور: '+(moveNo%2?'الأسود':'الأبيض')}
+function say(t){el('toast').textContent=t}
+function tap(i){if(running){say('أوقف التجربة الآلية أولاً.');return}if(selected<0){if(!board[i]){say('اختر مربعاً يحتوي على قطعة.');return}selected=i;say('تم اختيار القطعة؛ اختر مربع الوصول.');draw();return}if(i===selected){selected=-1;draw();return}if(board[i]&&sameSide(board[i],board[selected])){selected=i;draw();return}const piece=board[selected];if(!piece)return;board[i]=piece;board[selected]='';selected=-1;moveNo++;draw();say('تم نقل القطعة في وضع المعاينة.');el('result').textContent='تم تنفيذ حركة تجريبية';el('detail').textContent='عدد النقلات: '+moveNo+' — القوة المختارة: '+level}
+function sameSide(a,b){return (a===a.toUpperCase())===(b===b.toUpperCase())}
+function reset(){stop();board=[...start];selected=-1;moveNo=0;draw();el('result').textContent='المحرك التجريبي متوقف';el('detail').textContent='تمت إعادة وضع البداية.';say('بدأت وضعية جديدة.')}
+function stop(){running=false;if(autoTimer)clearInterval(autoTimer);autoTimer=null;el('auto').textContent='تشغيل التجربة';say('تم إيقاف التجربة.')}
+function demoMove(){const seq=[[52,36],[12,28],[62,45],[1,18],[61,34],[5,26],[51,35],[11,27]];const pair=seq[moveNo%seq.length];if(board[pair[0]]){board[pair[1]]=board[pair[0]];board[pair[0]]='';moveNo++;draw();el('result').textContent='التجربة الآلية تعمل';el('detail').textContent='حركة عرض رقم '+moveNo+' · مستوى '+level}}
+el('analyze').onclick=()=>{const n=board.filter(Boolean).length;el('result').textContent='تحليل تجريبي: الوضعية تحتوي '+n+' قطعة';el('detail').textContent='هذه نتيجة توضيحية وليست حساباً من Stockfish.';say('اكتمل التحليل التوضيحي.')};
+el('suggest').onclick=()=>{const seq=['e2 → e4','d2 → d4','g1 → f3','c2 → c4'];el('result').textContent='الحركة المقترحة: '+seq[moveNo%seq.length];el('detail').textContent='اقتراح ثابت للعرض، وليس ناتج المحرك الحقيقي.';say('تم عرض اقتراح تجريبي.')};
+el('auto').onclick=()=>{if(running){stop();return}running=true;el('auto').textContent='التجربة تعمل';say('بدأت الحركات التوضيحية.');demoMove();autoTimer=setInterval(demoMove,1700)};
+el('stop').onclick=stop;el('reset').onclick=reset;el('flip').onclick=()=>{flipped=!flipped;draw();say('تم تدوير اتجاه الرقعة.')};
+document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{player=b.dataset.color;document.querySelectorAll('[data-color]').forEach(x=>x.classList.toggle('active',x===b));say('تم اختيار اللاعب '+(player==='w'?'الأبيض':'الأسود')+'.')});
+document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{level=b.dataset.level;document.querySelectorAll('[data-level]').forEach(x=>x.classList.toggle('active',x===b));say('تم تغيير مستوى العرض إلى '+level+'.')});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));say('وضع '+mode+' محدد؛ اللمس بالنقر متاح في هذه المعاينة.')});
+draw();
+</script>
+</body></html>
